@@ -33,7 +33,7 @@ One runnable path, reproducible, behind an off-by-default switch, with old behav
 | 2 | **No vector search.** Filter on category and tone | Returned the intended frame in every test | Worked |
 | 3 | Store **page sections**, not UI components | CRM build produced 4 files matching our 4 written sections | Worked |
 | 4 | Separate **what to build** (per app type) from **how it looks** (per family) | 13 files to author instead of 20, no duplication | Worked |
-| 5 | Make the wrong choice **impossible, not forbidden**: admin tools get an empty pool of cinematic options | Cinematic directives 2 → **0**. Cannot regress; there is nothing to pick | Worked |
+| 5 | Make the wrong choice **impossible, not forbidden**: admin tools get an empty pool of cinematic options | Cinematic directives from the knowledge layer 2 → **0**. The base instruction file still demands one, so this is not yet airtight (see §6) | Partly |
 | 6 | Ship behind an **off-by-default switch that fails open** | Switch off, output identical to before. Cannot break a build | Worked |
 | 7 | **Give the model a component library to read** | Portfolio used 4 of 8, wrote its own for the gap | Worked |
 | 8 | **Describe components in the prompt** so it need not open them | Opened all 8 anyway | **Failed** |
@@ -43,7 +43,7 @@ One runnable path, reproducible, behind an off-by-default switch, with old behav
 
 - **Primary metric:** how many cinematic-scroll directives get issued when someone asks for an admin tool. Terms counted: *scrub, pinned, three.js, parallax, scroll-scrubbed, scene treatment, cinematic, lenis*.
 - **Baseline compared against:** the same request with the switch off, where four style choices are picked at random.
-- **Number:** baseline issues a cinematic scene and a scroll-scrubbed motion instruction on every CRM request. With retrieval on: **0 cinematic terms, and no scene instruction is issued at all**.
+- **Number:** baseline issues a cinematic scene and a scroll-scrubbed motion instruction on every CRM request. With retrieval on: **0 cinematic terms, and no scene instruction is issued at all**. Scope: this measures the brief the knowledge layer produces, not the whole instruction set the builder receives (see §6).
 - **Delta vs baseline:** 2 wrong instructions → 0.
 - **How the metric was measured:** the automated test `test_crm_build_gets_no_scroll_cinema` (in `tests/test_knowledge.py`). It generates the brief for a CRM request and checks each of the eight terms above is absent. A paired control test, `test_landing_page_control_still_gets_cinema`, confirms the cinematic instruction still appears for marketing sites, so the result is not simply "motion switched off everywhere".
 - **Secondary metric:** live build success **2 of 3**.
@@ -58,6 +58,8 @@ One runnable path, reproducible, behind an off-by-default switch, with old behav
 - **The step budget was misread mid-run** as nearly exhausted when it was at a quarter. Individual tool calls are not the same as build steps, because the model batches many reads into one step.
 - **The builder deleted our reference examples** without being asked, on the first build. The prompt now forbids this. Untested.
 - **Our own validator caught a real authoring mistake** on its first run: one frame claimed to support an app type while leaving out two of its required sections.
+- **"Cannot regress" was overstated, found on review after submission.** The knowledge layer genuinely cannot offer a cinematic instruction to an admin tool: the pool is empty and an empty list cannot be sampled. But **the shared instruction file still tells every build it must include a scroll-scrubbed scene.** The CRM came out calm because the family's house rules won that contradiction, which is the model choosing a side, not an impossibility. Moving that demand out of the shared file and into the marketing-site rules is designed but not done.
+- **Text search was not ranking anything.** The relevance score counted result rows, but the index holds one row per frame, so every match scored 1 and a request echoing six of a frame's tone words ranked the same as one echoing a single word. Now fixed to use proper relevance ranking: the same pair now scores 8.67 against 0.60. Found while explaining the system, not by a test.
 - **No design-quality measurement was built.** It is designed and written up, but not implemented.
 
 ### 7. Limitations and known gaps

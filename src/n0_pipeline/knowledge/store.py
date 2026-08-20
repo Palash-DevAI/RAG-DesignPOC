@@ -28,6 +28,12 @@ from n0_pipeline.knowledge.seeder import seed
 
 logger = logging.getLogger("prompt_engine.knowledge")
 
+# How much a tone-variant match is worth, in BM25 units. Observed BM25 relevance on this
+# corpus spans roughly 0.5 (one weak keyword) to 9 (a brief echoing most of a template's
+# tone words). 3.0 lets a variant match beat a weak text hit without letting it override a
+# strong one, which is the intent: variant is a tie-breaker, not the primary signal.
+_VARIANT_BOOST = 3.0
+
 # Keyword → sector. Deliberately small and high-precision: this is the FAST-PATH
 # fallback for when the clarifier was skipped and no sector was computed upstream.
 _SECTOR_KEYWORDS: dict[str, tuple[str, ...]] = {
@@ -148,20 +154,27 @@ class KnowledgeStore:
         if not hits:
             logger.debug("no FTS hit for %r — falling back to priority", sector)
 
-        def score(t: Template) -> tuple[int, int, int]:
-            fts = hits.get(t.id, 0)
-            variant_boost = 1 if (variant and t.variant == variant) else 0
+        def score(t: Template) -> tuple[float, int, int]:
+            relevance = hits.get(t.id, 0.0)
+            variant_boost = _VARIANT_BOOST if (variant and t.variant == variant) else 0.0
             # Specific beats generic when scores tie: an "any" template is a fallback.
             specific = 0 if "any" in t.categories else 1
-            return (fts + variant_boost * 2, specific, -t.priority)
+            return (relevance + variant_boost, specific, -t.priority)
 
         best = max(score(t) for t in candidates)
         top = [t for t in candidates if score(t) == best]
         # Random among equals: a vague prompt must not always yield the same frame.
         return random.choice(top)
 
-    def _fts_hits(self, brief: str) -> dict[str, int]:
-        """{template_id: match_count} for the brief's meaningful words."""
+    def _fts_hits(self, brief: str) -> dict[str, float]:
+        """``{template_id: relevance}`` for the brief's meaningful words, higher is better.
+
+        Uses FTS5's built-in **BM25** ranking. An earlier version counted result rows,
+        which was useless: the index holds exactly one row per template, so every match
+        scored 1 and a template hitting six of the user's words ranked identically to one
+        hitting a single word. ``bm25()`` returns a negative score where more negative is
+        a better match, so it is negated here to make "higher is better".
+        """
         if self._conn is None:
             return {}
         words = [w for w in re.findall(r"[a-zA-Z]{4,}", brief.lower())][:24]
@@ -170,15 +183,14 @@ class KnowledgeStore:
         query = " OR ".join(sorted(set(words)))
         try:
             rows = self._conn.execute(
-                "SELECT id FROM templates_fts WHERE templates_fts MATCH ?", (query,)
+                "SELECT id, -bm25(templates_fts) FROM templates_fts "
+                "WHERE templates_fts MATCH ?",
+                (query,),
             ).fetchall()
         except sqlite3.Error as exc:
             logger.debug("fts query failed: %s", exc)
             return {}
-        out: dict[str, int] = {}
-        for (tid,) in rows:
-            out[tid] = out.get(tid, 0) + 1
-        return out
+        return {tid: float(rank) for tid, rank in rows}
 
     def debug_snapshot(self) -> dict[str, Any]:
         """Counts for the demo script and health checks."""

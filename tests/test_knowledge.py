@@ -141,6 +141,21 @@ def test_unknown_sector_falls_back_to_other():
     assert composed[1]["structure"] == "other"
 
 
+def test_fts_ranks_by_relevance_not_just_presence():
+    """Guards a real regression: an earlier version counted result rows, but the index
+    holds one row per template, so every match scored 1 and a brief echoing six of a
+    template's tone words ranked identically to one echoing a single word."""
+    strong = knowledge_store._fts_hits(
+        "a minimal editorial clean typographic quiet gallery portfolio"
+    )
+    weak = knowledge_store._fts_hits("a portfolio with a gallery")
+    tid = "editorial-portfolio"
+    assert tid in strong and tid in weak
+    assert strong[tid] > weak[tid] * 2, (
+        f"relevance should scale with match quality, got {strong[tid]} vs {weak[tid]}"
+    )
+
+
 def test_variant_boost_selects_matching_template():
     _, trace = compose_direction(
         "a portfolio for a photographer", {"variant": "minimal"}, sector="portfolio"
