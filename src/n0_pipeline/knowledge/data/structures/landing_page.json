@@ -1,0 +1,79 @@
+{
+  "sector": "landing_page",
+  "label": "Landing page",
+  "parent": "websites",
+  "pages": [
+    { "route": "/", "purpose": "one offer, one decision, top to bottom" }
+  ],
+  "sections": [
+    {
+      "id": "nav",
+      "label": "Navigation",
+      "intent": "orient without stealing attention from the hero",
+      "required": true,
+      "priority": 1,
+      "content": { "links": { "min": 2, "max": 5, "fields": ["label", "href"] } },
+      "ask": null,
+      "avoid": ["edge-to-edge sticky bar", "more than 5 links", "a hamburger on desktop"]
+    },
+    {
+      "id": "hero",
+      "label": "Hero",
+      "intent": "say what this is and why it matters, in one screen, with the signature motion moment",
+      "required": true,
+      "priority": 2,
+      "content": {
+        "headline": { "min": 1, "max": 1, "fields": ["text"] },
+        "subhead": { "min": 1, "max": 1, "fields": ["text"] },
+        "cta": { "min": 1, "max": 2, "fields": ["label", "href"] }
+      },
+      "ask": "what is the one thing this page should get someone to do?",
+      "avoid": ["generic value-prop filler", "two competing primary CTAs", "a stock hero image with no subject"]
+    },
+    {
+      "id": "proof",
+      "label": "Social proof",
+      "intent": "reduce risk right after the first ask",
+      "required": false,
+      "priority": 3,
+      "content": {
+        "quotes": { "min": 2, "max": 5, "fields": ["quote", "name", "role"] },
+        "logos": { "min": 0, "max": 8, "fields": ["name"] }
+      },
+      "ask": "who already uses this, and can we quote them?",
+      "avoid": ["invented company logos", "stock avatars", "five blank stars"]
+    },
+    {
+      "id": "value-sections",
+      "label": "Value sections",
+      "intent": "show, in distinct shapes, why the offer is worth it",
+      "required": true,
+      "priority": 4,
+      "content": {
+        "blocks": { "min": 2, "max": 4, "fields": ["heading", "body", "media"] }
+      },
+      "ask": null,
+      "avoid": ["three identical icon cards as the whole page", "stacking identical rows", "feature lists with no benefit"]
+    },
+    {
+      "id": "cta-close",
+      "label": "Closing CTA",
+      "intent": "the last, unmissable chance to act",
+      "required": true,
+      "priority": 8,
+      "content": { "cta": { "min": 1, "max": 1, "fields": ["label", "href"] } },
+      "ask": null,
+      "avoid": ["a different action from the hero CTA", "burying it in the footer"]
+    },
+    {
+      "id": "footer",
+      "label": "Footer",
+      "intent": "contact, legal and the quiet links",
+      "required": true,
+      "priority": 9,
+      "content": { "groups": { "min": 1, "max": 4, "fields": ["title", "links"] } },
+      "ask": null,
+      "avoid": ["a sitemap-sized footer on a one-page site", "fake social links"]
+    }
+  ]
+}

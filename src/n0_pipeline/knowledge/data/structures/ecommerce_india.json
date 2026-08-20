@@ -1,0 +1,72 @@
+{
+  "sector": "ecommerce_india",
+  "label": "E-commerce storefront (India)",
+  "parent": "ecommerce",
+  "pages": [
+    { "route": "/", "purpose": "storefront: brand, catalogue, and the buy decision" }
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "label": "Brand hero",
+      "intent": "establish the brand and lead straight into product",
+      "required": true,
+      "priority": 1,
+      "content": {
+        "headline": { "min": 1, "max": 1, "fields": ["text"] },
+        "cta": { "min": 1, "max": 1, "fields": ["label", "href"] }
+      },
+      "ask": null,
+      "avoid": ["a hero with no product visible", "a carousel of unrelated banners"]
+    },
+    {
+      "id": "product-grid",
+      "label": "Product grid",
+      "intent": "browse the catalogue with price visible without interaction",
+      "required": true,
+      "priority": 2,
+      "content": {
+        "products": { "min": 4, "max": 12, "fields": ["name", "price_inr", "image", "badge"] }
+      },
+      "ask": "what are you selling, and roughly how many products?",
+      "avoid": ["hiding price behind a click", "'enquire for price'", "prices in $ instead of ₹"]
+    },
+    {
+      "id": "product-detail",
+      "label": "Product detail",
+      "intent": "everything needed to commit: what it is, what it costs, when it arrives",
+      "required": true,
+      "priority": 3,
+      "content": {
+        "specs": { "min": 3, "max": 8, "fields": ["label", "value"] },
+        "price": { "min": 1, "max": 1, "fields": ["amount_inr", "mrp", "discount"] },
+        "delivery": { "min": 1, "max": 1, "fields": ["eta", "returns_window"] }
+      },
+      "ask": "what are the key specs a buyer asks about?",
+      "avoid": ["animating the price or buy button", "vague materials", "no returns information"]
+    },
+    {
+      "id": "trust",
+      "label": "Trust and payment",
+      "intent": "answer 'is this a real shop and can I pay how I want' before checkout",
+      "required": true,
+      "priority": 4,
+      "content": {
+        "payment_methods": { "min": 2, "max": 5, "fields": ["name"] },
+        "reviews": { "min": 2, "max": 6, "fields": ["quote", "name", "rating"] }
+      },
+      "ask": "do you accept UPI, cards, COD?",
+      "avoid": ["invented certifications", "fabricated press logos", "five blank stars", "fake review counts"]
+    },
+    {
+      "id": "contact",
+      "label": "Contact and support",
+      "intent": "a human route, which in India usually means WhatsApp",
+      "required": true,
+      "priority": 8,
+      "content": { "methods": { "min": 1, "max": 3, "fields": ["kind", "value"] } },
+      "ask": null,
+      "avoid": ["support email only", "a bot with no escalation"]
+    }
+  ]
+}

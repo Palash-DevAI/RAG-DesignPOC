@@ -1,0 +1,72 @@
+{
+  "sector": "crm",
+  "label": "CRM",
+  "parent": "web_apps",
+  "pages": [
+    { "route": "/", "purpose": "pipeline overview: every deal by stage" },
+    { "route": "/contacts", "purpose": "record list with detail view" }
+  ],
+  "sections": [
+    {
+      "id": "pipeline-board",
+      "label": "Pipeline board",
+      "intent": "see every deal by stage at a glance, and move them between stages",
+      "required": true,
+      "priority": 1,
+      "content": {
+        "stages": { "min": 3, "max": 7, "fields": ["name", "deal_count", "total_value"] },
+        "deals": { "min": 6, "max": 24, "fields": ["title", "value", "owner", "stage", "updated"] }
+      },
+      "ask": "what are your pipeline stages?",
+      "avoid": ["decorative motion on drag", "hiding per-stage totals", "more than 7 stages"]
+    },
+    {
+      "id": "summary-row",
+      "label": "Pipeline summary",
+      "intent": "the three numbers a sales lead checks first, above the board",
+      "required": true,
+      "priority": 2,
+      "content": {
+        "metrics": { "min": 3, "max": 4, "fields": ["label", "value", "delta"] }
+      },
+      "ask": null,
+      "avoid": ["vanity metrics", "sparklines with no axis meaning", "animated count-up on every load"]
+    },
+    {
+      "id": "record-table",
+      "label": "Contacts table",
+      "intent": "scan, sort and filter many records quickly",
+      "required": true,
+      "priority": 3,
+      "content": {
+        "columns": { "min": 4, "max": 8, "fields": ["header", "type", "align"] },
+        "rows": { "min": 8, "max": 30, "fields": ["name", "company", "stage", "owner", "value"] }
+      },
+      "ask": "what fields matter most per contact?",
+      "avoid": ["card grids instead of a table", "truncating without a detail view", "horizontal scroll on desktop"]
+    },
+    {
+      "id": "record-detail",
+      "label": "Record detail",
+      "intent": "everything about one contact without losing the list",
+      "required": false,
+      "priority": 4,
+      "content": {
+        "fields": { "min": 5, "max": 12, "fields": ["label", "value"] },
+        "activity": { "min": 3, "max": 10, "fields": ["when", "who", "what"] }
+      },
+      "ask": "what do you log against a contact: notes, calls, emails?",
+      "avoid": ["full page navigation away from the list", "modal that blocks the table"]
+    },
+    {
+      "id": "empty-states",
+      "label": "Empty, loading and error states",
+      "intent": "a brand-new workspace must not look broken",
+      "required": true,
+      "priority": 9,
+      "content": {},
+      "ask": null,
+      "avoid": ["blank panels", "spinners that never resolve", "layout shift when data lands"]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "sector": "internal_admin_crud",
+  "label": "Internal admin / CRUD",
+  "parent": "web_apps",
+  "pages": [
+    { "route": "/", "purpose": "the record list, which is the whole product" },
+    { "route": "/new", "purpose": "create and edit a record" }
+  ],
+  "sections": [
+    {
+      "id": "record-table",
+      "label": "Record table",
+      "intent": "find any record fast; this is where the operator lives",
+      "required": true,
+      "priority": 1,
+      "content": {
+        "columns": { "min": 4, "max": 8, "fields": ["header", "type", "align"] },
+        "rows": { "min": 8, "max": 30, "fields": ["values"] }
+      },
+      "ask": "what records are being managed, and what fields matter?",
+      "avoid": ["card grids instead of a table", "no sort or filter", "pagination hidden below the fold"]
+    },
+    {
+      "id": "actions",
+      "label": "Actions toolbar",
+      "intent": "create, edit, delete and export, always in the same place",
+      "required": true,
+      "priority": 2,
+      "content": { "actions": { "min": 2, "max": 6, "fields": ["label", "kind"] } },
+      "ask": "which actions do you need: create, edit, delete, export?",
+      "avoid": ["destructive actions without confirm", "actions that move between views"]
+    },
+    {
+      "id": "record-form",
+      "label": "Create / edit form",
+      "intent": "add or change a record without leaving context",
+      "required": true,
+      "priority": 3,
+      "content": { "fields": { "min": 3, "max": 12, "fields": ["label", "type", "required"] } },
+      "ask": null,
+      "avoid": ["validation only on submit", "no inline error messages", "losing input on error"]
+    },
+    {
+      "id": "empty-states",
+      "label": "Empty, loading and error states",
+      "intent": "a fresh install must not look broken",
+      "required": true,
+      "priority": 9,
+      "content": {},
+      "ask": null,
+      "avoid": ["blank panels", "spinners that never resolve", "layout shift when data lands"]
+    }
+  ]
+}

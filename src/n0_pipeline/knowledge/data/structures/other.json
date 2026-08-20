@@ -1,0 +1,43 @@
+{
+  "sector": "other",
+  "label": "Other / general",
+  "parent": "other",
+  "pages": [
+    { "route": "/", "purpose": "whatever the brief describes, done properly" }
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "label": "Hero",
+      "intent": "say what this is and who it is for, immediately",
+      "required": true,
+      "priority": 1,
+      "content": {
+        "headline": { "min": 1, "max": 1, "fields": ["text"] },
+        "subhead": { "min": 1, "max": 1, "fields": ["text"] }
+      },
+      "ask": "what is being built, and who is it for?",
+      "avoid": ["generic filler copy", "a headline that could describe any product"]
+    },
+    {
+      "id": "core",
+      "label": "Core content",
+      "intent": "the single most important thing this thing does",
+      "required": true,
+      "priority": 2,
+      "content": { "blocks": { "min": 1, "max": 4, "fields": ["heading", "body"] } },
+      "ask": "what is the single most important feature?",
+      "avoid": ["stacking identical rows", "three identical icon cards as the whole page"]
+    },
+    {
+      "id": "cta",
+      "label": "Call to action",
+      "intent": "one obvious next step",
+      "required": true,
+      "priority": 8,
+      "content": { "cta": { "min": 1, "max": 1, "fields": ["label", "href"] } },
+      "ask": null,
+      "avoid": ["competing actions", "no action at all"]
+    }
+  ]
+}

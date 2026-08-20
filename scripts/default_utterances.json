@@ -1,0 +1,63 @@
+{
+  "replace": true,
+  "items": [
+    {"utterance": "build me a todo app with authentication", "intent": "BUILD"},
+    {"utterance": "create a new dashboard page", "intent": "BUILD"},
+    {"utterance": "scaffold a REST API for products", "intent": "BUILD"},
+    {"utterance": "generate a database schema for a blog", "intent": "BUILD"},
+    {"utterance": "add a signup form to the landing page", "intent": "BUILD"},
+
+    {"utterance": "change the button color to blue", "intent": "MODIFY"},
+    {"utterance": "update the navbar to include a logout link", "intent": "MODIFY"},
+    {"utterance": "rename the User model to Account", "intent": "MODIFY"},
+    {"utterance": "refactor the checkout component", "intent": "MODIFY"},
+    {"utterance": "move the sidebar to the right", "intent": "MODIFY"},
+
+    {"utterance": "why is my login page throwing a 500 error", "intent": "DEBUG"},
+    {"utterance": "the build is failing with a type error", "intent": "DEBUG"},
+    {"utterance": "fix the crash when submitting the form", "intent": "DEBUG"},
+    {"utterance": "my api returns undefined, what is wrong", "intent": "DEBUG"},
+
+    {"utterance": "deploy the app to production", "intent": "DEPLOY"},
+    {"utterance": "ship the latest changes", "intent": "DEPLOY"},
+    {"utterance": "publish my site", "intent": "DEPLOY"},
+
+    {"utterance": "undo my last change", "intent": "UNDO"},
+    {"utterance": "revert to the previous version", "intent": "UNDO"},
+
+    {"utterance": "what is the difference between props and state", "intent": "QUESTION"},
+    {"utterance": "how does the authentication flow work", "intent": "QUESTION"},
+    {"utterance": "explain how the router is configured", "intent": "QUESTION"},
+
+    {"utterance": "hey there", "intent": "CHAT"},
+    {"utterance": "thanks, that looks great", "intent": "CHAT"},
+
+    {"utterance": "मेरे लिए एक टू-डू ऐप बनाओ", "intent": "BUILD"},
+    {"utterance": "एक नया डैशबोर्ड पेज बनाओ", "intent": "BUILD"},
+    {"utterance": "mere liye ek login page banao", "intent": "BUILD"},
+    {"utterance": "ek naya signup form add karo", "intent": "BUILD"},
+    {"utterance": "எனக்கு ஒரு டாஷ்போர்டு உருவாக்கு", "intent": "BUILD"},
+    {"utterance": "ఒక కొత్త పేజీని సృష్టించు", "intent": "BUILD"},
+
+    {"utterance": "बटन का रंग नीला कर दो", "intent": "MODIFY"},
+    {"utterance": "navbar mein logout link add karo", "intent": "MODIFY"},
+    {"utterance": "sidebar ko right side pe le jao", "intent": "MODIFY"},
+    {"utterance": "बटन का टेक्स्ट बदलो", "intent": "MODIFY"},
+
+    {"utterance": "मेरा लॉगिन पेज 500 एरर दे रहा है", "intent": "DEBUG"},
+    {"utterance": "form submit karne par crash ho raha hai use theek karo", "intent": "DEBUG"},
+    {"utterance": "build type error ke saath fail ho raha hai", "intent": "DEBUG"},
+
+    {"utterance": "ऐप को प्रोडक्शन पर डिप्लॉय करो", "intent": "DEPLOY"},
+    {"utterance": "meri site publish kar do", "intent": "DEPLOY"},
+
+    {"utterance": "मेरा पिछला बदलाव वापस लो", "intent": "UNDO"},
+    {"utterance": "last change undo kar do", "intent": "UNDO"},
+
+    {"utterance": "props aur state mein kya antar hai", "intent": "QUESTION"},
+    {"utterance": "authentication flow कैसे काम करता है", "intent": "QUESTION"},
+
+    {"utterance": "नमस्ते", "intent": "CHAT"},
+    {"utterance": "shukriya, bahut badhiya", "intent": "CHAT"}
+  ]
+}

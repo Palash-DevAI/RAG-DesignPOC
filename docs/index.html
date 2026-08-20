@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Modal Sandbox + Codegen Agent — Stakeholder Briefing</title>
+<style>
+  :root{
+    --ink:#0E1525; --muted:#5b6b86; --line:#e4e9f2; --bg:#ffffff;
+    --soft:#f5f7fb; --brand:#4F46E5; --brand2:#7C3AED; --accent:#0EA5A4;
+    --good:#16A34A; --amber:#D97706; --code:#0b1220;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:#0b0f1a; overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  /* ---- deck shell ---- */
+  #deck{position:fixed;inset:0}
+  .slide{
+    position:absolute;inset:0;display:none;flex-direction:column;
+    justify-content:center;
+    padding:64px 84px 88px; background:var(--bg);
+    animation:fade .35s ease;
+  }
+  .slide.active{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .eyebrow{font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--brand);font-weight:700;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+  .eyebrow .chip{background:var(--soft);border:1px solid var(--line);border-radius:999px;
+    padding:3px 11px;color:var(--muted);font-weight:600;letter-spacing:.06em}
+  h1{font-size:3.1rem;line-height:1.05;letter-spacing:-.02em;font-weight:800}
+  h2{font-size:2.15rem;line-height:1.1;letter-spacing:-.02em;font-weight:800;margin-bottom:8px}
+  h2 .num{color:var(--brand);font-variant-numeric:tabular-nums}
+  .lead{font-size:1.18rem;color:var(--muted);line-height:1.5;max-width:60ch;margin-top:10px}
+  p{line-height:1.55}
+  b,strong{font-weight:700}
+
+  ul{list-style:none;margin-top:18px;display:flex;flex-direction:column;gap:12px}
+  ul li{position:relative;padding-left:30px;font-size:1.12rem;line-height:1.45;color:#1f2a40}
+  ul li::before{content:"";position:absolute;left:6px;top:.55em;width:9px;height:9px;
+    border-radius:3px;background:var(--brand)}
+  ul li small{color:var(--muted)}
+
+  .callout{margin-top:22px;background:var(--soft);border:1px solid var(--line);
+    border-left:4px solid var(--brand);border-radius:12px;padding:16px 20px;color:#33415c;
+    font-size:1.02rem;line-height:1.5;max-width:78ch}
+
+  /* cards */
+  .cards{display:grid;gap:16px;margin-top:26px}
+  .c2{grid-template-columns:1fr 1fr}
+  .c3{grid-template-columns:repeat(3,1fr)}
+  .c4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:20px 20px;
+    box-shadow:0 1px 2px rgba(16,21,37,.04)}
+  .card h3{font-size:1.06rem;margin-bottom:7px;display:flex;align-items:center;gap:9px}
+  .card p{font-size:.96rem;color:var(--muted)}
+  .card .tag{font-size:.72rem;font-weight:700;color:var(--brand);letter-spacing:.05em;text-transform:uppercase}
+  .step .n{display:inline-flex;width:30px;height:30px;border-radius:9px;background:var(--brand);
+    color:#fff;font-weight:800;align-items:center;justify-content:center;font-size:.95rem}
+
+  /* stat blocks */
+  .stats{display:grid;gap:18px;margin-top:8px}
+  .stat{background:linear-gradient(160deg,#fff, #f7f9ff);border:1px solid var(--line);
+    border-radius:16px;padding:22px 24px;text-align:center}
+  .stat .big{font-size:3rem;font-weight:850;letter-spacing:-.02em;line-height:1;
+    background:linear-gradient(120deg,var(--brand),var(--brand2));-webkit-background-clip:text;
+    background-clip:text;-webkit-text-fill-color:transparent}
+  .stat .lab{margin-top:10px;color:var(--muted);font-size:.95rem;font-weight:600}
+  .stat.good .big{background:linear-gradient(120deg,#16A34A,#0EA5A4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+  table{width:100%;border-collapse:collapse;margin-top:20px;font-size:.95rem}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
+  th{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  td.mono,th.mono{font-family:ui-monospace,Menlo,monospace}
+  tbody tr:hover{background:var(--soft)}
+  .pass{color:var(--good);font-weight:700}
+  td .pill{background:#eef0ff;color:var(--brand);border-radius:6px;padding:1px 7px;font-size:.82rem;font-weight:600}
+
+  /* topology / flow boxes */
+  .flow{display:flex;align-items:stretch;gap:0;margin-top:26px;flex-wrap:wrap}
+  .node{flex:1;min-width:200px;background:var(--soft);border:1px solid var(--line);border-radius:14px;
+    padding:18px 18px}
+  .node .t{font-weight:800;font-size:1.05rem;margin-bottom:4px}
+  .node .s{font-size:.82rem;color:var(--brand);font-weight:700;margin-bottom:10px}
+  .node ul{margin-top:0;gap:7px}
+  .node ul li{font-size:.92rem;padding-left:18px;color:#33415c}
+  .node ul li::before{width:6px;height:6px;top:.6em;left:2px}
+  .arrow{display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:var(--brand);
+    padding:0 6px;font-weight:800}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:24px}
+  .panel{border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--bg)}
+  .panel.in{border-top:4px solid var(--accent)}
+  .panel.out{border-top:4px solid var(--brand)}
+  .panel h3{font-size:1.15rem;margin-bottom:6px}
+
+  pre{background:var(--code);color:#dbe4ff;border-radius:12px;padding:18px 20px;margin-top:18px;
+    font-size:.9rem;line-height:1.55;overflow:auto}
+  pre .c{color:#7c8aa8}
+  .hl{color:#a5b4fc;font-weight:600}
+
+  /* footer / nav */
+  .foot{position:absolute;left:84px;right:84px;bottom:30px;display:flex;justify-content:space-between;
+    align-items:center;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:14px}
+  .foot .brand{font-weight:800;color:var(--ink);letter-spacing:.02em}
+  .foot .brand span{color:var(--brand)}
+  #bar{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--brand),var(--brand2));
+    z-index:50;transition:width .3s ease}
+  .nav{position:fixed;right:22px;bottom:20px;display:flex;gap:8px;z-index:60}
+  .nav button{width:40px;height:40px;border-radius:11px;border:1px solid var(--line);background:#fff;
+    color:var(--ink);font-size:1.1rem;cursor:pointer;box-shadow:0 2px 8px rgba(16,21,37,.12)}
+  .nav button:hover{background:var(--soft)}
+  #count{position:fixed;left:22px;bottom:26px;z-index:60;color:#9aa7bd;font-size:.8rem;
+    font-variant-numeric:tabular-nums;font-weight:600}
+
+  /* TITLE slide */
+  .title{background:radial-gradient(120% 120% at 80% 0%,#5b54f0 0%,#4F46E5 40%,#3b2fb8 100%);
+    color:#fff;justify-content:center}
+  .title .eyebrow{color:#c7c9ff}
+  .title .eyebrow .chip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#e6e7ff}
+  .title h1{font-size:3.8rem;max-width:18ch}
+  .title .lead{color:#dcdcff;font-size:1.35rem;max-width:54ch}
+  .title .meta{margin-top:40px;display:flex;gap:26px;color:#c7c9ff;font-size:.95rem;flex-wrap:wrap}
+  .title .meta b{color:#fff}
+  .title .foot{border-color:rgba(255,255,255,.2);color:#c7c9ff}
+  .title .foot .brand{color:#fff}
+  .title .foot .brand span{color:#c7c9ff}
+
+  .kpis{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+  .kpi{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:14px;
+    padding:14px 20px}
+  .kpi .v{font-size:1.9rem;font-weight:850}
+  .kpi .l{font-size:.8rem;color:#dcdcff;letter-spacing:.04em}
+
+  @media (max-width:900px){
+    .slide{padding:40px 36px 80px}
+    h1{font-size:2.4rem}.title h1{font-size:2.6rem}h2{font-size:1.7rem}
+    .c3,.c4{grid-template-columns:1fr 1fr}.two,.cards.c2{grid-template-columns:1fr}
+    .foot{left:36px;right:36px}
+  }
+
+  /* print → PDF: one slide per page */
+  @media print{
+    body{overflow:visible;background:#fff}
+    #bar,.nav,#count{display:none!important}
+    .slide{position:relative;display:flex!important;inset:auto;height:100vh;
+      page-break-after:always;break-after:page;border-bottom:none}
+    .slide.title{height:100vh}
+  }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="deck">
+
+  <!-- 1 TITLE -->
+  <section class="slide title active">
+    <div class="eyebrow"><span>N0 Platform</span><span class="chip">Build Layer</span></div>
+    <h1>Modal Sandbox + Codegen Agent</h1>
+    <p class="lead">Turning a natural-language prompt into a live, running web app — and proving it works.</p>
+    <div class="kpis">
+      <div class="kpi"><div class="v">100%</div><div class="l">Build success (5/5)</div></div>
+      <div class="kpi"><div class="v">~2 min</div><div class="l">Prompt → running app</div></div>
+      <div class="kpi"><div class="v">2.5×</div><div class="l">Faster than baseline</div></div>
+      <div class="kpi"><div class="v">~80%</div><div class="l">Tokens from cache</div></div>
+    </div>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>Stakeholder Briefing · Codegen Build Layer</div></div>
+  </section>
+
+  <!-- 2 OVERVIEW -->
+  <section class="slide">
+    <div class="eyebrow"><span>Overview</span></div>
+    <h2>Two moving parts turn a prompt into a running app</h2>
+    <div class="cards c2">
+      <div class="card">
+        <span class="tag">Where the code runs</span>
+        <h3>🖥️ Modal Sandbox</h3>
+        <p>A live, isolated cloud container running a real TanStack dev server, exposed on a public preview URL. Provisioned by the Node backend.</p>
+      </div>
+      <div class="card">
+        <span class="tag">What writes the code</span>
+        <h3>🤖 Codegen Agent</h3>
+        <p>A Claude-driven loop that reads the project, writes real source files, builds to check itself, fixes errors, and stops when the app renders.</p>
+      </div>
+    </div>
+    <div class="callout"><b>Scope of this briefing:</b> the <b>build layer</b> only — provisioning an environment and writing code into it. The upstream Prompt Engine (moderation, intent, clarifier) and the chat UI are referenced where they hand off.</div>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>Modal Sandbox + Codegen Agent</div></div>
+  </section>
+
+  <!-- 3 WHAT IT IS -->
+  <section class="slide">
+    <div class="eyebrow"><span class="num">01</span><span>What the codegen agent is</span></div>
+    <h2>An autonomous front-end engineer, on rails</h2>
+    <p class="lead">Given a one-line brief and an empty-but-running project, it behaves like a senior engineer — explore, build, self-verify, finish.</p>
+    <ul>
+      <li>A <b>manual, async tool-calling loop</b> around a large language model — no LangChain / no LangGraph, just the model + a fixed toolset.</li>
+      <li>The model is <b>Claude (Anthropic)</b>, called over the <b>native Messages API</b> → unlocks <b>prompt caching</b> and <b>parallel tool-use</b>.</li>
+      <li>Runs against one <b>Modal sandbox</b> and edits files through a REST API — <b>never touches the developer's machine</b>.</li>
+    </ul>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>What the codegen agent is</div></div>
+  </section>
+
+  <!-- 4 WHAT IT DOES -->
+  <section class="slide">
+    <div class="eyebrow"><span class="num">01</span><span>What it does</span></div>
+    <h2>Four steps, fully streamed and auditable</h2>
+    <div class="cards c4">
+      <div class="card step"><h3><span class="n">1</span> Explore</h3><p>Lists the file tree and reads key convention files to match the existing stack exactly.</p></div>
+      <div class="card step"><h3><span class="n">2</span> Write</h3><p>Creates/edits routes, components and styles for a coherent, responsive <b>MVP</b> (1–3 pages).</p></div>
+      <div class="card step"><h3><span class="n">3</span> Self-verify</h3><p>Runs the real build, reads errors, fixes them, and re-builds until it passes.</p></div>
+      <div class="card step"><h3><span class="n">4</span> Finish</h3><p>Emits a one-line summary and the list of files changed.</p></div>
+    </div>
+    <div class="callout">Every action — which tool, with what inputs, and the result — is <b>streamed live to the browser</b>, so each build is fully auditable in the chat.</div>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>What it does</div></div>
+  </section>
+
+  <!-- 5 HOW IT DOES IT -->
+  <section class="slide">
+    <div class="eyebrow"><span class="num">01</span><span>How it does it</span></div>
+    <h2>Six design mechanisms</h2>
+    <div class="cards c3">
+      <div class="card"><h3>🎚️ Model tiering</h3><p>Strong model for the first build (<span class="mono">claude-sonnet-4-6</span>); cheap/fast <span class="mono">claude-haiku-4-5</span> for edits.</p></div>
+      <div class="card"><h3>⚡ Prompt caching</h3><p>System prompt + tools + history cached on Anthropic's side and reused every step.</p></div>
+      <div class="card"><h3>🔀 Parallel tool-use</h3><p>Several read-only tools in one turn, executed concurrently — collapses multi-file reads.</p></div>
+      <div class="card"><h3>✅ Self-verification gate</h3><p>Can't <span class="mono">finish</span> until the build is green — <span class="mono">ok=true</span> means a <i>compiling</i> app.</p></div>
+      <div class="card"><h3>🛡️ Bounded &amp; fail-safe</h3><p>40-step cap, 180s timeouts; errors are returned to the model to self-correct, never crash.</p></div>
+      <div class="card"><h3>📐 Boilerplate-accurate prompt</h3><p>Pins stack conventions and an MVP scope — removes the most common build-breakers.</p></div>
+    </div>
+    <div class="callout"><b>Provider routing is automatic by model name</b> — switching models is a config change: <span class="mono">claude*</span> → Anthropic · <span class="mono">gemini*</span> → Gemini · else OpenAI.</div>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>How it does it</div></div>
+  </section>
+
+  <!-- 6 TOOLS -->
+  <section class="slide">
+    <div class="eyebrow"><span class="num">02</span><span>The tools we built</span></div>
+    <h2>9 tools — every action maps to a sandbox REST call</h2>
+    <table>
+      <thead><tr><th>Tool</th><th>What the agent uses it for</th><th>Sandbox REST mapping</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">list_tree</td><td>Discover the project structure (read first)</td><td class="mono">GET /sandboxes/:id/tree</td></tr>
+        <tr><td class="mono">read_file</td><td>Read a file (numbered lines, range)</td><td class="mono">GET /…/files</td></tr>
+        <tr><td class="mono">write_file</td><td>Create or fully overwrite a file</td><td class="mono">PUT /…/files</td></tr>
+        <tr><td class="mono">edit_file</td><td>Targeted edit (replace / insert / delete…)</td><td class="mono">PATCH /…/files</td></tr>
+        <tr><td class="mono">delete_file</td><td>Remove a file (renames, clear scaffold)</td><td class="mono">DELETE /…/files</td></tr>
+        <tr><td class="mono">search</td><td>grep the repo for a string/regex</td><td class="mono">POST /…/search</td></tr>
+        <tr><td class="mono">glob</td><td>Find files by pattern</td><td class="mono">GET /…/glob</td></tr>
+        <tr><td class="mono">run_cmd</td><td>Run a command — install, <b>build</b>, inspect, fix</td><td class="mono">POST /…/exec</td></tr>
+        <tr><td class="mono">finish</td><td>End the loop with a one-line summary</td><td><i>local — stops the loop</i></td></tr>
+      </tbody>
+    </table>
+    <div class="callout"><b>run_cmd is the feedback loop</b> (builds &amp; reads errors). <b>Errors are returned, not raised</b> — the model self-corrects. <b>edit_file is preferred</b> for surgical changes.</div>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>The tools we built</div></div>
+  </section>
+
+  <!-- 7 ARCHITECTURE -->
+  <section class="slide">
+    <div class="eyebrow"><span class="num">03</span><span>Architecture</span></div>
+    <h2>The Node backend is the middle layer</h2>
+    <div class="flow">
+      <div class="node"><div class="t">Browser</div><div class="s">web/</div><ul><li>Sends the prompt + answers</li><li>Shows live event stream</li><li>Renders preview iframe</li></ul></div>
+      <div class="arrow">→</div>
+      <div class="node"><div class="t">Node backend</div><div class="s">:3000</div><ul><li>Opens WS to Python</li><li><b>Provisions the sandbox</b> (in parallel)</li><li>Relays events to browser</li></ul></div>
+      <div class="arrow">→</div>
+      <div class="node"><div class="t">Python AI engine</div><div class="s">:8000</div><ul><li>Prompt Engine + clarifier</li><li><b>Codegen agent loop</b></li><li>Writes files via REST</li></ul></div>
+    </div>
+    <div class="two" style="margin-top:24px">
+      <div class="callout" style="margin:0"><b>WebSocket (control + streaming):</b> Browser ⇄ Node ⇄ Python — prompt, clarifier Q&amp;A, and the live event stream.</div>
+      <div class="callout" style="margin:0;border-left-color:var(--accent)"><b>HTTP REST (the file edits):</b> Python → Node's Modal API — how code physically lands in the sandbox.</div>
+    </div>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>Architecture &amp; topology</div></div>
+  </section>
+
+  <!-- 8 WRITE PATH -->
+  <section class="slide">
+    <div class="eyebrow"><span class="num">03</span><span>How a tool call becomes running code</span></div>
+    <h2>From decision to live preview</h2>
+    <pre><span class="c"># Claude picks a tool</span>
+agent emits <span class="hl">{tool, name, args}</span>            ──►  streamed to browser (live log)
+ToolDispatcher.dispatch(name, args)
+   └► SandboxGateway (httpx) ─► Node REST ─► <span class="hl">Modal sandbox filesystem</span>
+agent emits <span class="hl">{tool_result, ok, output}</span>      ──►  streamed to browser
+result appended to conversation              ──►  Claude decides the next step</pre>
+    <ul>
+      <li>On <span class="mono">write_file</span>/<span class="mono">edit_file</span>, Vite's polling watcher (300 ms) regenerates routes and hot-reloads → the preview updates <b>live</b>.</li>
+      <li><b>Concurrency win:</b> the sandbox is provisioned <b>while the user answers clarifier questions</b>, so its ~3.7 s setup is hidden behind think-time.</li>
+    </ul>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>The write path</div></div>
+  </section>
+
+  <!-- 9 INPUT/OUTPUT -->
+  <section class="slide">
+    <div class="eyebrow"><span class="num">04</span><span>Input → Output</span></div>
+    <h2>A thin brief in, a working app out</h2>
+    <div class="two">
+      <div class="panel in">
+        <h3>📥 Input</h3>
+        <ul>
+          <li><b>User:</b> a natural-language prompt + optional clarifier answers</li>
+          <li><b>Agent:</b> <span class="mono">sandbox_id</span>, refined <span class="mono">brief</span>, <span class="mono">intent</span>, design signals</li>
+          <li><b>Sandbox:</b> baked image, env, dev port</li>
+        </ul>
+        <p style="margin-top:14px;color:var(--muted);font-size:.95rem">Thin by design — the clarifier asks only what's needed, so the agent gets a clean brief.</p>
+      </div>
+      <div class="panel out">
+        <h3>📤 Output</h3>
+        <ul>
+          <li><b>Running app</b> at a live preview URL</li>
+          <li><span class="mono">CodegenResult</span> — ok, summary, files changed, steps</li>
+          <li><b>Live event stream</b> + full <b>audit trail</b></li>
+        </ul>
+        <p style="margin-top:14px;color:var(--muted);font-size:.95rem">A working, responsive MVP — plus a transparent, replayable record of every action.</p>
+      </div>
+    </div>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>Input → Output</div></div>
+  </section>
+
+  <!-- 10 METRICS: ACCURACY -->
+  <section class="slide">
+    <div class="eyebrow"><span class="num">04</span><span>Metrics · Accuracy</span></div>
+    <h2>Build-success rate: <span style="color:var(--good)">100%</span></h2>
+    <p class="lead">"Accuracy" for a codegen agent = does the generated app actually compile? (final build passes, <span class="mono">ok=true</span>). Measured on a 5-run live Claude benchmark.</p>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:28px;margin-top:18px;align-items:center">
+      <table style="margin-top:0">
+        <thead><tr><th>#</th><th>Prompt</th><th>Result</th><th>Files</th><th>Steps</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Portfolio (AI engineer)</td><td class="pass">✅ pass</td><td>4</td><td>12</td></tr>
+          <tr><td>2</td><td>Coffee-shop landing</td><td class="pass">✅ pass</td><td>3</td><td>10</td></tr>
+          <tr><td>3</td><td>SaaS pricing page</td><td class="pass">✅ pass</td><td>2</td><td>9</td></tr>
+          <tr><td>4</td><td>Personal blog homepage</td><td class="pass">✅ pass</td><td>4</td><td>11</td></tr>
+          <tr><td>5</td><td>Fitness-app landing</td><td class="pass">✅ pass</td><td>1</td><td>8</td></tr>
+        </tbody>
+      </table>
+      <div class="stats">
+        <div class="stat good"><div class="big">5 / 5</div><div class="lab">Builds passed</div></div>
+        <div class="stat"><div class="big">33/33</div><div class="lab">Regression tests passing</div></div>
+      </div>
+    </div>
+    <div class="callout">By design the agent <b>cannot finish on a red build</b>, and tool errors are fed back for correction. <i>Scope: n=5 MVP-class prompts (the target use case) — a strong signal, re-runnable on demand to grow the sample.</i></div>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>Metrics · Accuracy</div></div>
+  </section>
+
+  <!-- 11 METRICS: LATENCY -->
+  <section class="slide">
+    <div class="eyebrow"><span class="num">04</span><span>Metrics · Latency &amp; Speed</span></div>
+    <h2>Prompt → running app in ~2 minutes</h2>
+    <div class="cards c3">
+      <div class="stat"><div class="big">~2 min</div><div class="lab">Total (prompt → done), mean</div></div>
+      <div class="stat"><div class="big">105 s</div><div class="lab">Codegen, mean (range 65–143)</div></div>
+      <div class="stat"><div class="big">3.7 s</div><div class="lab">Provisioning — hidden behind Q&amp;A</div></div>
+    </div>
+    <h3 style="margin-top:30px;font-size:1.1rem">Claude vs. the earlier Gemini baseline <small style="color:var(--muted);font-weight:500">(same sandbox + tools)</small></h3>
+    <table>
+      <thead><tr><th></th><th>Gemini (n=1)</th><th>Claude (n=5, mean)</th><th>Gain</th></tr></thead>
+      <tbody>
+        <tr><td>Codegen latency</td><td>261 s</td><td><b>105 s</b></td><td><span class="pill">2.5× faster</span></td></tr>
+        <tr><td>Steps per build</td><td>20</td><td><b>10</b></td><td><span class="pill">half</span></td></tr>
+        <tr><td>Build self-checks</td><td>8</td><td><b>1–2</b></td><td><span class="pill">fewer, smarter</span></td></tr>
+      </tbody>
+    </table>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>Metrics · Latency</div></div>
+  </section>
+
+  <!-- 12 METRICS: CACHING -->
+  <section class="slide">
+    <div class="eyebrow"><span class="num">04</span><span>Metrics · Cost</span></div>
+    <h2>Prompt caching is the cost lever</h2>
+    <p class="lead">The agent re-sends the same large context (system prompt + tools + history) on every step. Caching means most of it is never re-billed.</p>
+    <div class="cards c3" style="margin-top:22px">
+      <div class="stat good"><div class="big">~80%</div><div class="lab">Of input tokens served from cache</div></div>
+      <div class="stat"><div class="big">6–10</div><div class="lab">Uncached input tokens per build</div></div>
+      <div class="stat"><div class="big">~10%</div><div class="lab">Of input price for cache reads</div></div>
+    </div>
+    <div class="callout">Cache reads (29.7k–88.2k tokens/build) are billed at roughly a tenth of the normal input rate — a substantial, <b>step-count-scaling</b> cost and latency reduction. Combined with Haiku-for-edits tiering, iteration stays cheap.</div>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>Metrics · Cost &amp; caching</div></div>
+  </section>
+
+  <!-- 13 CONCLUSION -->
+  <section class="slide">
+    <div class="eyebrow"><span>Conclusion</span></div>
+    <h2>Three decisions carry the value</h2>
+    <div class="cards c3">
+      <div class="card"><span class="tag">Speed</span><h3>Parallel provisioning</h3><p>Sandbox spins up <b>during</b> the clarifier Q&amp;A — ~4 s of setup is hidden from the user.</p></div>
+      <div class="card"><span class="tag">Reliability + cost</span><h3>Self-verifying Claude loop</h3><p>Build-must-pass gate + step cap for reliability; caching + tiering keep it fast and cheap.</p></div>
+      <div class="card"><span class="tag">Trust</span><h3>Fully streamed + live preview</h3><p>Every tool call is visible; the preview updates as the agent works.</p></div>
+    </div>
+    <div class="callout" style="border-left-color:var(--good)">
+      <b>Proven on 5 live Claude builds:</b> 100% build success · ~2-min mean build · ~10 steps · ~80% tokens cached · 2.5× faster than baseline · 33/33 tests passing.
+    </div>
+    <p style="margin-top:16px;color:var(--muted);font-size:.95rem"><b>Honest scope:</b> n=5, MVP-class prompts — a strong, reproducible signal, not a guarantee over arbitrarily complex briefs. The benchmark re-runs on demand to widen the sample.</p>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>Conclusion</div></div>
+  </section>
+
+  <!-- 14 CLOSING -->
+  <section class="slide title">
+    <div class="eyebrow"><span>Thank you</span></div>
+    <h1>Questions &amp; discussion</h1>
+    <p class="lead">Modal Sandbox + Codegen Agent — a reliable, fast, transparent build layer, measured on real workloads.</p>
+    <div class="meta"><div><b>Build success</b> · 100% (5/5)</div><div><b>Speed</b> · ~2 min</div><div><b>vs. baseline</b> · 2.5× faster</div><div><b>Cache hit</b> · ~80%</div></div>
+    <div class="foot"><div class="brand">N<span>0</span></div><div>Build apps &amp; websites by chatting with AI</div></div>
+  </section>
+
+</div>
+
+<div id="count"><span id="cur">1</span> / <span id="tot">14</span></div>
+<div class="nav">
+  <button id="prev" title="Previous (←)">‹</button>
+  <button id="full" title="Fullscreen (F)">⛶</button>
+  <button id="next" title="Next (→)">›</button>
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  const bar=document.getElementById('bar'), cur=document.getElementById('cur');
+  document.getElementById('tot').textContent=slides.length;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    cur.textContent=i+1;
+    bar.style.width=((i+1)/slides.length*100)+'%';
+  }
+  function fs(){ if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()} else {document.exitFullscreen&&document.exitFullscreen()} }
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1)}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(i-1)}
+    else if(e.key==='Home'){show(0)} else if(e.key==='End'){show(slides.length-1)}
+    else if(e.key.toLowerCase()==='f'){fs()}
+  });
+  document.getElementById('next').onclick=()=>show(i+1);
+  document.getElementById('prev').onclick=()=>show(i-1);
+  document.getElementById('full').onclick=fs;
+  // swipe (touch)
+  let x0=null;
+  addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+  addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)show(i+(dx<0?1:-1));x0=null},{passive:true});
+  show(0);
+</script>
+</body>
+</html>

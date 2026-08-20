@@ -1,0 +1,70 @@
+{
+  "sector": "portfolio",
+  "label": "Portfolio",
+  "parent": "websites",
+  "pages": [
+    { "route": "/", "purpose": "who this is and the work that proves it" }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "label": "Intro",
+      "intent": "who this person is and what they do, in their own voice",
+      "required": true,
+      "priority": 1,
+      "content": {
+        "name": { "min": 1, "max": 1, "fields": ["text"] },
+        "discipline": { "min": 1, "max": 1, "fields": ["text"] },
+        "statement": { "min": 1, "max": 1, "fields": ["text"] }
+      },
+      "ask": "how would you describe what you do, in one line?",
+      "avoid": ["third-person corporate bio", "'passionate about' filler", "a headshot with no work visible"]
+    },
+    {
+      "id": "selected-work",
+      "label": "Selected work",
+      "intent": "the actual proof; this is the centre of a portfolio, not a sidebar",
+      "required": true,
+      "priority": 2,
+      "content": {
+        "projects": { "min": 3, "max": 8, "fields": ["title", "role", "year", "summary", "media"] }
+      },
+      "ask": "which 3 to 6 pieces of work should lead?",
+      "avoid": ["a uniform grid of identical thumbnails", "projects with no role or outcome", "lorem project names"]
+    },
+    {
+      "id": "case-detail",
+      "label": "Case detail",
+      "intent": "let one or two pieces go deep enough to show thinking, not just output",
+      "required": false,
+      "priority": 3,
+      "content": {
+        "problem": { "min": 1, "max": 1, "fields": ["text"] },
+        "approach": { "min": 1, "max": 1, "fields": ["text"] },
+        "outcome": { "min": 1, "max": 1, "fields": ["text"] }
+      },
+      "ask": "is there one project worth telling the full story of?",
+      "avoid": ["process theatre with no result", "screenshots with no context"]
+    },
+    {
+      "id": "about",
+      "label": "About",
+      "intent": "the human context a client needs before reaching out",
+      "required": false,
+      "priority": 5,
+      "content": { "bio": { "min": 1, "max": 1, "fields": ["text"] } },
+      "ask": null,
+      "avoid": ["a skills bar chart with percentages", "a logo wall of tools"]
+    },
+    {
+      "id": "contact",
+      "label": "Contact",
+      "intent": "one obvious way to start a conversation",
+      "required": true,
+      "priority": 8,
+      "content": { "methods": { "min": 1, "max": 3, "fields": ["kind", "value"] } },
+      "ask": "how should people reach you?",
+      "avoid": ["a contact form with no other route", "fake social links", "an obfuscated email"]
+    }
+  ]
+}

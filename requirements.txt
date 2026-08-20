@@ -1,0 +1,64 @@
+# ── Core web stack ──────────────────────────────────────────────────────────
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# ── Async DB + vector storage ─────────────────────────────────────────────────
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+pgvector==0.3.6
+
+# ── Ingestion / normalization ─────────────────────────────────────────────────
+ftfy==6.3.1
+
+# ── Token budgeting ───────────────────────────────────────────────────────────
+tiktoken==0.8.0
+
+# ── Accuracy evaluation harness (eval/ — dev/measurement only) ─────────────────
+scikit-learn==1.6.1
+
+# ── OpenAI (embeddings + gpt-4o-mini classification fallback + moderation) ─────
+# Also used (via base_url override) to call Gemini's OpenAI-compatible endpoint.
+openai==1.59.6
+
+# ── Anthropic (native Messages API for the codegen agent) ──────────────────────
+# The codegen agent uses Claude (Sonnet build / Haiku edit) via the NATIVE SDK,
+# not the OpenAI-compat layer, so it can use prompt caching + parallel tool-use.
+anthropic==0.112.0
+
+# ── Clarification agent (LangGraph human-in-the-loop) ──────────────────────────
+# StateGraph + interrupt()/Command for the question flow; Postgres checkpointer
+# persists the paused graph between asking and answering. The checkpointer uses
+# psycopg3 (NOT asyncpg) — a separate pool from the SQLAlchemy engine.
+langgraph>=0.2.60
+langgraph-checkpoint-postgres>=2.0.0
+psycopg[binary,pool]>=3.2.0
+
+# ── Cache / vault backend (optional: in-process fallback if REDIS_URL unset) ───
+redis==5.2.1
+
+# ── HTTP client (used by scripts/seed.py to POST to the running engine) ────────
+httpx==0.28.1
+
+# ── Optional / graceful-fallback dependencies ─────────────────────────────────
+# These are NOT required for the engine to boot. Each service degrades to a
+# pure-Python fallback when the corresponding library (or backing infra) is
+# unavailable. Install them to enable the production-grade path.
+#
+#   PII / credential masking (Presidio + spaCy model):
+presidio-analyzer==2.2.355
+presidio-anonymizer==2.2.355
+#   -> also run:  python -m spacy download en_core_web_lg
+#
+#   Prompt-injection / jailbreak classifier (gated Meta model via HF):
+# transformers==4.48.0
+# torch==2.5.1
+#   -> requires HF auth + access to meta-llama/Llama-Prompt-Guard-2-86M
+#
+#   Deterministic AST symbol mapping:
+tree-sitter==0.23.2
+tree-sitter-language-pack==0.4.0
+#
+#   Centrally-managed, versioned system prompts + tracing:
+# langfuse==2.57.0

@@ -1,0 +1,29 @@
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.venv/
+.venv-broken-py313/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.DS_Store
+
+# Node/TS side of the product — kept out of this repo.
+backend/
+web/
+.claude/
+
+# Local design reference: mirrored copies of third-party sites. Kept locally for
+# study, never published — the content is not ours to redistribute.
+fizens/
+framer clone/
+
+# Large local media (GitHub rejects files over 100MB).
+*.mov
+*.mp4
+
+# The boilerplate is its own git repository, so it cannot be nested here. The motion
+# components authored for this POC are mirrored into motion-library/ instead.
+boilerplate/
