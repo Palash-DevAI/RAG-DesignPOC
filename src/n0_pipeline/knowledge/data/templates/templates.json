@@ -2,18 +2,36 @@
   {
     "id": "editorial-portfolio",
     "name": "Editorial Portfolio",
-    "categories": ["portfolio", "personal_brand"],
+    "categories": [
+      "portfolio",
+      "personal_brand"
+    ],
     "variant": "minimal",
     "vibe": "quiet, typographic, gallery-like",
-    "tone_keywords": ["minimal", "editorial", "clean", "typographic", "gallery", "quiet", "elegant", "refined"],
+    "tone_keywords": [
+      "minimal",
+      "editorial",
+      "clean",
+      "typographic",
+      "gallery",
+      "quiet",
+      "elegant",
+      "refined"
+    ],
     "best_for": "designers, photographers and writers whose work should carry the page",
     "pinned": {
-      "archetype": "an editorial, magazine-style grid",
+      "archetype": null,
       "palette": null,
-      "motion": "a scroll-scrubbed full-bleed image zoom (scale 1.15 → 1 under scrub)",
+      "motion": null,
       "scene": null
     },
-    "section_order": ["intro", "selected-work", "case-detail", "about", "contact"],
+    "section_order": [
+      "intro",
+      "selected-work",
+      "case-detail",
+      "about",
+      "contact"
+    ],
     "notes": "Let whitespace and type do the work. Work images are the only colour.",
     "priority": 1,
     "status": "published"
@@ -21,10 +39,22 @@
   {
     "id": "cinematic-launch",
     "name": "Cinematic Launch",
-    "categories": ["landing_page", "startup_homepage"],
+    "categories": [
+      "landing_page",
+      "startup_homepage"
+    ],
     "variant": "bold",
     "vibe": "dramatic, full-bleed, high-contrast",
-    "tone_keywords": ["bold", "dramatic", "cinematic", "premium", "launch", "striking", "immersive", "dark"],
+    "tone_keywords": [
+      "bold",
+      "dramatic",
+      "cinematic",
+      "premium",
+      "launch",
+      "striking",
+      "immersive",
+      "dark"
+    ],
     "best_for": "a single flagship product or launch that deserves a big moment",
     "pinned": {
       "archetype": "a full-bleed cinematic hero with layered sections",
@@ -32,7 +62,14 @@
       "motion": "a pinned hero scene where scroll scrubs through 3 caption chapters over full-bleed media",
       "scene": "pin the subject full-bleed with frosted-glass copy panels sliding over it"
     },
-    "section_order": ["nav", "hero", "value-sections", "proof", "cta-close", "footer"],
+    "section_order": [
+      "nav",
+      "hero",
+      "value-sections",
+      "proof",
+      "cta-close",
+      "footer"
+    ],
     "notes": "The hero is the whole pitch. Everything after it is supporting evidence.",
     "priority": 1,
     "status": "published"
@@ -40,10 +77,22 @@
   {
     "id": "bento-product",
     "name": "Bento Product",
-    "categories": ["landing_page", "startup_homepage"],
+    "categories": [
+      "landing_page",
+      "startup_homepage"
+    ],
     "variant": "professional",
     "vibe": "modular, structured, product-led",
-    "tone_keywords": ["saas", "product", "modular", "professional", "structured", "dashboard", "b2b", "clear"],
+    "tone_keywords": [
+      "saas",
+      "product",
+      "modular",
+      "professional",
+      "structured",
+      "dashboard",
+      "b2b",
+      "clear"
+    ],
     "best_for": "SaaS and product pages with several features of similar weight",
     "pinned": {
       "archetype": "a bento-box modular grid",
@@ -51,7 +100,14 @@
       "motion": "sticky stacked cards that scale and dim as they pile",
       "scene": null
     },
-    "section_order": ["nav", "hero", "value-sections", "proof", "cta-close", "footer"],
+    "section_order": [
+      "nav",
+      "hero",
+      "value-sections",
+      "proof",
+      "cta-close",
+      "footer"
+    ],
     "notes": "Vary tile sizes so the grid reads as composed, never as a uniform matrix.",
     "priority": 2,
     "status": "published"
@@ -59,10 +115,21 @@
   {
     "id": "warm-storefront",
     "name": "Warm Storefront",
-    "categories": ["ecommerce_india"],
+    "categories": [
+      "ecommerce_india"
+    ],
     "variant": "warm",
     "vibe": "handmade, tactile, inviting",
-    "tone_keywords": ["warm", "handmade", "artisan", "craft", "organic", "cosy", "natural", "homely"],
+    "tone_keywords": [
+      "warm",
+      "handmade",
+      "artisan",
+      "craft",
+      "organic",
+      "cosy",
+      "natural",
+      "homely"
+    ],
     "best_for": "small-batch and artisan brands where the maker is part of the product",
     "pinned": {
       "archetype": "a full-bleed lifestyle hero above a tight product grid",
@@ -70,7 +137,13 @@
       "motion": "product cards that lift and reveal a second image on hover",
       "scene": null
     },
-    "section_order": ["hero", "product-grid", "trust", "product-detail", "contact"],
+    "section_order": [
+      "hero",
+      "product-grid",
+      "trust",
+      "product-detail",
+      "contact"
+    ],
     "notes": "Trust block sits high; small brands must earn confidence before the catalogue.",
     "priority": 1,
     "status": "published"
@@ -78,10 +151,23 @@
   {
     "id": "operator-console",
     "name": "Operator Console",
-    "categories": ["crm", "internal_admin_crud", "booking_scheduling"],
+    "categories": [
+      "crm",
+      "internal_admin_crud",
+      "booking_scheduling"
+    ],
     "variant": "professional",
     "vibe": "dense, calm, keyboard-first",
-    "tone_keywords": ["dense", "calm", "operational", "internal", "tool", "admin", "efficient", "keyboard"],
+    "tone_keywords": [
+      "dense",
+      "calm",
+      "operational",
+      "internal",
+      "tool",
+      "admin",
+      "efficient",
+      "keyboard"
+    ],
     "best_for": "tools used daily for hours, where speed of scanning beats first impressions",
     "pinned": {
       "archetype": "a sidebar-anchored layout with a sticky rail",
@@ -97,10 +183,19 @@
   {
     "id": "split-focus",
     "name": "Split Focus",
-    "categories": ["any"],
+    "categories": [
+      "any"
+    ],
     "variant": null,
     "vibe": "asymmetric, confident, editorial-modern",
-    "tone_keywords": ["asymmetric", "split", "modern", "confident", "contrast", "layered"],
+    "tone_keywords": [
+      "asymmetric",
+      "split",
+      "modern",
+      "confident",
+      "contrast",
+      "layered"
+    ],
     "best_for": "a general-purpose fallback that still reads as designed rather than generated",
     "pinned": {
       "archetype": "an asymmetric split-screen layout",

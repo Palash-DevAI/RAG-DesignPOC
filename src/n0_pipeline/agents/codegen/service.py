@@ -415,7 +415,7 @@ class CodegenAgentService:
                 try:
                     from n0_pipeline.knowledge.compose import compose_direction
 
-                    composed = compose_direction(brief, design_signals)
+                    composed = await compose_direction(brief, design_signals)
                     if composed is not None:
                         block, kb_trace = composed
                 except Exception as exc:  # noqa: BLE001

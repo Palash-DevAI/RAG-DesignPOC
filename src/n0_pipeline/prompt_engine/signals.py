@@ -19,6 +19,7 @@ import logging
 from n0_pipeline.config import get_settings
 from n0_pipeline.gateway.model_gateway import get_engine_chat
 from n0_pipeline.contracts.engine import BusinessScale, DesignSignals, Variant
+from n0_pipeline.prompt_engine.clarify.sectors import SECTOR_SPECS, sector_catalog
 
 logger = logging.getLogger("prompt_engine.signals")
 
@@ -30,6 +31,9 @@ _SIGNALS_SCHEMA = {
         "additionalProperties": False,
         "properties": {
             "business_type": {"type": "string"},
+            # Sector rides along on a call we already make, so it costs no extra
+            # latency or tokens and inherits this call's multilingual handling.
+            "sector": {"type": ["string", "null"], "enum": [*SECTOR_SPECS, None]},
             "variant": {
                 "type": "string",
                 "enum": [v.value for v in Variant],
@@ -46,7 +50,7 @@ _SIGNALS_SCHEMA = {
             "clarifying_question": {"type": ["string", "null"]},
         },
         "required": [
-            "business_type", "variant", "tone_words", "audience", "scale",
+            "business_type", "sector", "variant", "tone_words", "audience", "scale",
             "business_name", "location", "tagline", "products", "accent_color",
             "needs_clarification", "clarifying_question",
         ],
@@ -57,7 +61,12 @@ _SYSTEM = (
     "You are the design-brief extractor for an AI website builder. Read the user's "
     "request (which may be in ANY language, including romanized Hindi/Tamil/Hinglish) "
     "and extract the signals that decide how the page should look and read.\n\n"
-    "VARIANT — pick the single best visual personality from the tone/adjectives:\n"
+    "SECTOR — place the request in exactly one of these, by what is being BUILT, not by "
+    "the industry it serves. A booking tool for a salon is 'booking_scheduling', not a "
+    "salon website. A photo gallery is 'portfolio'. Use null only when the request gives "
+    "no hint of what kind of thing to build:\n"
+    + sector_catalog()
+    + "\n\nVARIANT — pick the single best visual personality from the tone/adjectives:\n"
     "- warm: handmade, artisan, craft, natural, organic, cozy, heritage, story-led\n"
     "- bold: streetwear, drop, exclusive, hype, urban, fierce, statement\n"
     "- minimal: clean, luxury, premium, refined, elegant, timeless, understated\n"
@@ -114,8 +123,13 @@ class SignalExtractionService:
         except ValueError:
             scale = None
         concern = (data.get("clarifying_question") or "").strip() or None
+        # Only accept a sector the taxonomy actually defines; a hallucinated key would
+        # silently route the build to the wrong structure.
+        sector_raw = data.get("sector")
+        sector = sector_raw if sector_raw in SECTOR_SPECS else None
         return DesignSignals(
             business_type=data.get("business_type") or "unclear",
+            sector=sector,
             variant=variant,
             tone_words=data.get("tone_words") or [],
             audience=(data.get("audience") or None),

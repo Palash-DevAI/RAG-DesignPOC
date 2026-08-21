@@ -104,6 +104,11 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     ap = argparse.ArgumentParser(description="Seed the knowledge index.")
     ap.add_argument("--db", default=":memory:", help="path to write (default: in-memory)")
+    ap.add_argument(
+        "--embed", action="store_true",
+        help="also embed every template and write the on-disk vector cache (needs an "
+        "embedding API key). Re-run after editing any template's tone/vibe/best_for.",
+    )
     args = ap.parse_args()
 
     structures = load_structures()
@@ -123,6 +128,18 @@ def main() -> None:
     rows = seed(conn, templates)
     print(f"seeded     : {rows} published templates → {args.db}")
     conn.close()
+
+    if args.embed:
+        import asyncio
+
+        from n0_pipeline.knowledge.embeddings import CACHE_PATH, build_cache
+
+        try:
+            n = asyncio.run(build_cache(templates))
+            print(f"embedded   : {n} templates → {CACHE_PATH.name}")
+        except Exception as exc:  # noqa: BLE001 — cache is an optimisation, not a gate
+            print(f"embedded   : FAILED ({exc}) — matching falls back to BM25 only")
+
     raise SystemExit(1 if problems else 0)
 
 

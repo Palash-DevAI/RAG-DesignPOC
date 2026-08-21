@@ -68,6 +68,13 @@ class DesignSignals(BaseModel):
         description="Detected business category, e.g. 'restaurant', 'ecommerce', "
         "'portfolio'. Use 'unclear' when it cannot be determined."
     )
+    sector: str | None = Field(
+        default=None,
+        description="Canonical sector key from SECTOR_SPECS (crm, portfolio, "
+        "landing_page, …). Extracted by the same LLM call that reads tone, so it is "
+        "multilingual by construction — this replaces the keyword map the knowledge "
+        "layer used to fall back on. Null when the model cannot place the request.",
+    )
     variant: Variant = Field(
         default=Variant.MINIMAL, description="Chosen visual variant (defaults minimal)."
     )

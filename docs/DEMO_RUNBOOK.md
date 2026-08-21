@@ -1,162 +1,238 @@
 # Demo Runbook
 
-Everything needed to run the POC, plus what broke today and how it was fixed.
+Every command you need to run this live from a terminal. Copy-paste ready.
+Rewritten 2026-08-21 — the previous version was stale (motion library listed as
+"not built" when it's used in every build, test count was wrong).
 
 ---
 
-## 1. What was broken on this machine (fixed 2026-08-20)
+## 0. The one thing to remember: RAG is OFF unless you turn it on
 
-Three environment problems, all from files being **copied between machines** rather
-than installed locally. None were code bugs.
-
-| Problem | Cause | Fix applied |
-|---|---|---|
-| Nothing ran at all | `.venv` pointed at Homebrew **Python 3.13, which is not installed**; it was built under `/Users/unico-092/…` | Rebuilt on Python 3.12 (old one kept at `.venv-broken-py313`) |
-| Node backend crashed on boot | **3,616 files in `backend/node_modules` were quarantined by macOS Gatekeeper**, tagged source `Slack`. The esbuild binary was SIGKILLed (exit 137) | `xattr -dr com.apple.quarantine node_modules` |
-| API degraded, clarifier off | `DATABASE_URL` expects user `postgres` / db `prompt_engine`, but the running container serves `n0`/`n0` **and has no pgvector** | Started a real `pgvector/pgvector:pg16` on **port 5433** |
-
-**The proper fix for the quarantine issue** is `npm ci` in `backend/`, which fetches
-verified packages from npm instead of trusting a Slack transfer. The `xattr` command
-gets you running now; do the reinstall when there is time.
-
----
-
-## 2. Start the stack
-
-Four things must be up. **Run each in its own terminal** so you can see the logs.
+`ENABLE_KNOWLEDGE_RETRIEVAL` is **not set in `.env`** and defaults to `False` in
+`config.py`. So:
 
 ```bash
-# 0. Infra (already running in docker; only if they are down)
-docker start n0-ai-dev-redis-1
-docker start n0-pgvector          # pgvector on :5433 — created today
+# OFF (RAG disabled) — just don't set the env var:
+PYTHONPATH=src .venv/bin/python -m scripts.codegen_smoke "<prompt>" --provision --intent BUILD
 
-# 1. Node backend  → :3000   (owns Modal sandbox provisioning)
-cd backend && npm run dev
-
-# 2. Python engine → :8000   (prompt engine + clarifier + codegen agent)
-cd "/Users/palash/PromptEngine 2"
-ENABLE_KNOWLEDGE_RETRIEVAL=true \
-DATABASE_URL='postgresql+asyncpg://postgres:<PASSWORD>@localhost:5433/prompt_engine' \
-PYTHONPATH=src .venv/bin/python -m uvicorn --app-dir src n0_pipeline.api.main:app \
-  --host 0.0.0.0 --port 8000
+# ON (RAG enabled) — set it inline for that one command:
+ENABLE_KNOWLEDGE_RETRIEVAL=true PYTHONPATH=src .venv/bin/python -m scripts.codegen_smoke "<prompt>" --provision --intent BUILD
 ```
 
-`<PASSWORD>` is the one already in `.env`; only the **port changes, 5432 → 5433**.
+It only applies to *that* command — it's not a persistent toggle, there's nothing
+to "turn back off" afterward. Next command you run without the env var is off again.
 
-### Health check — do this before presenting
+**If asked live "how do you turn it off":** say this sentence — *"it's off by
+default; you have to explicitly opt in with an environment variable, and that
+opt-in only lasts for the one command."* Then show a build without the flag.
 
+---
+
+## 1. Start the stack (if not already running)
+
+Four things, each in its own terminal so you can see the logs.
+
+```bash
+# Infra (usually already running in Docker)
+docker start n0-ai-dev-redis-1
+docker start n0-pgvector              # pgvector on :5433, NOT 5432
+
+# Node backend → :3000 (owns Modal sandbox provisioning)
+cd backend && npm run dev
+
+# Python engine → :8000
+cd "/Users/palash/PromptEngine 2"
+DATABASE_URL='postgresql+asyncpg://postgres:<PASSWORD>@localhost:5433/prompt_engine' \
+PYTHONPATH=src .venv/bin/python -m uvicorn --app-dir src n0_pipeline.api.main:app --host 0.0.0.0 --port 8000
+```
+
+`<PASSWORD>` is the one already in `.env`. Only the port differs from the default (5433, not 5432).
+
+**Health check before presenting anything:**
 ```bash
 curl -s localhost:8000/api/v1/engine/health | python3 -m json.tool
 ```
+Want `"status": "ok"`, `"database": true`, `"clarification": true"`.
 
-You want `"status": "ok"`, `"database": true`, `"clarification": true`.
-If `database` is false the clarifier is silently off.
-
----
-
-## 3. The demo
-
-### 3a. The knowledge layer, no sandbox, no cost, instant
-
-This is the safest thing to show and it makes the point on its own.
-
-```bash
-PYTHONPATH=src .venv/bin/python -m scripts.rag_demo --compare \
-  "a CRM for a solar installer to track leads and deals"
-```
-
-**What to point at:** the two blocks at the bottom, side by side.
-
-- **Without RAG**, the CRM is told to build *"orbit the camera slowly around the
-  subject"* and a *"scroll-scrubbed full-bleed image zoom"*. Scroll cinema. In an
-  admin tool.
-- **With RAG**, there is **no scene axis at all**, motion is *"sub-200ms state
-  transitions"*, and the house rules say **NO scroll cinema** in bold.
-
-The reason it cannot regress: `web_apps.md` declares `scene_treatments: []`. There is
-no pool to sample from, so that family can never be handed a scene. It is structural,
-not a rule the model is asked to remember.
-
-### 3b. The inverse, to prove it is not just "motion off"
-
-```bash
-PYTHONPATH=src .venv/bin/python -m scripts.rag_demo --variant minimal \
-  "a portfolio for a wedding photographer in Goa"
-```
-
-Same system, `websites` parent: scene pool of 6, cinema present, and the
-`minimal` variant pulls the **Editorial Portfolio** template via the variant boost.
-
-### 3c. Live build (needs the full stack)
-
-```bash
-ENABLE_KNOWLEDGE_RETRIEVAL=true PYTHONPATH=src \
-  .venv/bin/python -m scripts.codegen_smoke "<prompt>" --provision --intent BUILD
-```
-
-~20s provisioning, ~2min build, ends with a live preview URL.
-
-### 3d. Prove it with tests
-
-```bash
-.venv/bin/python -m pytest tests/ -q                    # 68 passing
-.venv/bin/python -m pytest tests/test_knowledge.py -v   # the regression gate
-```
-
-`test_crm_build_gets_no_scroll_cinema` is the one to name out loud: it asserts a CRM
-build's direction contains none of *scrub, pinned, three.js, parallax, cinematic,
-lenis*. `test_landing_page_control_still_gets_cinema` is the control.
+**For the scripts below (`rag_demo.py`, `codegen_smoke.py`), you do NOT need the
+Python API running on :8000.** They call the knowledge layer and the sandbox
+gateway directly. You only need :8000 up if demoing the full WebSocket/product
+flow through the frontend.
 
 ---
 
-## 4. The switch
+## 2. Retrieval only — free, instant, no sandbox
 
-`ENABLE_KNOWLEDGE_RETRIEVAL` is **off by default**. Off means the codegen path is
-byte-identical to before today. Retrieval is also **fail-open**: if the knowledge
-files are missing or malformed, the build falls back to the random pools rather than
-failing.
+The safest thing to show. Makes the argument on its own with zero cost.
 
-So if anything misbehaves mid-demo, drop the env var and you are back to the build
-that has been working all along.
+```bash
+PYTHONPATH=src .venv/bin/python -m scripts.rag_demo --compare "a CRM for a solar installer to track leads and deals"
+```
+
+Prints two blocks side by side: what the random pool would have produced
+("orbit the camera slowly around the subject," scroll cinema in an admin tool),
+versus what retrieval produces ("no scene axis at all" — structurally impossible,
+`web_apps.md` declares an empty scene pool, there's nothing to sample).
+
+Drop `--compare` for just the retrieved side. Other useful flags:
+
+```bash
+--variant minimal          # override the design variant (warm/bold/minimal/playful/professional)
+--business-type "bakery"   # override the business type signal
+--list                     # just print the knowledge base inventory (structures/skills/templates), no prompt needed
+```
 
 ---
 
-## 5. If something breaks live
+## 3. Live build — costs a sandbox, takes 1–15 minutes
+
+```bash
+ENABLE_KNOWLEDGE_RETRIEVAL=true \
+CODEGEN_BUILD_MODEL=global.anthropic.claude-sonnet-5 \
+PYTHONPATH=src .venv/bin/python -u -m scripts.codegen_smoke "<prompt>" --provision --intent BUILD
+```
+
+**Always override `CODEGEN_BUILD_MODEL` to Sonnet 5 for a live demo.** The
+`.env` default is `global.anthropic.claude-opus-5`, which timed out on us on
+this exact kind of build (large context + a big first-generation call exceeded
+the old 180s SDK timeout). Sonnet 5 has been reliable across every test today.
+
+The `-u` flag before `-m` matters — it disables Python's output buffering, so
+you see progress live instead of a long silence followed by everything at once.
+
+**What you'll see, in order:** sandbox provisioning (~3s), the agent reading
+files (project structure, styles, motion components), then `write_file`/
+`edit_file` calls, then a `run_cmd` (the real build check), then `finish`. Final
+line is a `Preview:` URL.
+
+**Confirm it's actually live before showing anyone:**
+```bash
+curl -s -o /dev/null -w "HTTP %{http_code}\n" "<the preview URL>"
+```
+Want `200`.
+
+---
+
+## 4. Terminate the sandbox — do this after every build
+
+Sandboxes bill while they're up and have a 5-hour lifetime; don't leave one running.
+
+```bash
+# Get the sandbox id from the build's own output (printed near the top, "sandbox=sb-...")
+# or grep it out of a saved log:
+grep -oE "sb-[A-Za-z0-9]+" <logfile> | head -1
+
+KEY=$(grep '^SANDBOX_API_KEY=' .env | cut -d= -f2- | tr -d '"')
+curl -s -X DELETE -H "authorization: Bearer $KEY" "http://localhost:3000/api/sandboxes/<sandbox-id>" -w "\nHTTP %{http_code}\n"
+```
+
+Want `204`. Then confirm nothing is left running:
+```bash
+curl -s -H "authorization: Bearer $KEY" "http://localhost:3000/api/sandboxes"
+```
+Want `[]`.
+
+---
+
+## 5. Tests — prove it with the suite
+
+```bash
+.venv/bin/python -m pytest tests/ -q                    # 73 passing (verify: this changes as work continues)
+.venv/bin/python -m pytest tests/test_knowledge.py -v   # just the knowledge-layer tests, 25 of them
+```
+
+**The two tests worth naming out loud:**
+- `test_crm_build_gets_no_scroll_cinema` — asserts a CRM build's composed
+  direction contains none of *scrub, pinned, three.js, parallax, cinematic,
+  lenis*.
+- `test_landing_page_control_still_gets_cinema` — the control: proves the
+  mandate still applies where it's supposed to, so the CRM test isn't just
+  "motion is broken everywhere."
+
+**Validate the authored data (structures/skills/templates) independently of pytest:**
+```bash
+PYTHONPATH=src .venv/bin/python -m n0_pipeline.knowledge.seeder
+```
+Want `validation : clean`.
+
+---
+
+## 6. Semantic matching — the embedding sub-flag
+
+Separate from the main RAG flag. Blends embedding-based similarity into template
+matching (catches cases with zero keyword overlap, e.g. "feels like a village
+market stall" → `warm-storefront`, which pure keyword search misses).
+
+```bash
+# Default is ON, but only takes effect when the outer flag is also on:
+ENABLE_KNOWLEDGE_RETRIEVAL=true ENABLE_KNOWLEDGE_EMBEDDINGS=true   ...   # both on = full retrieval
+ENABLE_KNOWLEDGE_RETRIEVAL=true ENABLE_KNOWLEDGE_EMBEDDINGS=false  ...   # keyword-only, no semantic
+```
+
+**If asked "how does semantic matching get its data":** the template vectors
+are pre-computed and cached to disk — `knowledge/data/template_embeddings.json`
+(gitignored). Rebuild it after editing any template's tone/vibe/best-for text:
+```bash
+PYTHONPATH=src .venv/bin/python -m n0_pipeline.knowledge.seeder --embed
+```
+If that cache is missing or stale, matching silently falls back to keyword-only
+— this never breaks a build, it just quietly loses the semantic boost.
+
+---
+
+## 7. If something breaks live
 
 | Symptom | Do this |
 |---|---|
-| Build hangs or errors | Drop `ENABLE_KNOWLEDGE_RETRIEVAL`, rerun. Rules out the new code instantly |
-| `database: false` | pgvector container is down: `docker start n0-pgvector` |
-| Node backend won't boot | Re-run the `xattr -dr` command from §1 |
-| Sandbox provisioning fails | Check `backend` terminal; Modal credentials live in `backend/.env` |
-| Anything Python | `.venv` may have been replaced. Rebuild: `/opt/homebrew/bin/python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/pip install pytest pytest-asyncio` |
+| Build hangs or errors | Drop `ENABLE_KNOWLEDGE_RETRIEVAL`, rerun. Instantly rules out the new code |
+| `finish` returns `ok=True` with `files_changed: []` | A real, known gap — the model can call `finish` without ever writing a file and the harness accepts it. Rare (seen once in ~8 live builds), but if it happens, just retry the same prompt |
+| `database: false` on health check | `docker start n0-pgvector` |
+| Node backend won't boot | `xattr -dr com.apple.quarantine backend/node_modules` (Gatekeeper quarantine from a prior file transfer) |
+| Sandbox provisioning fails | Check the `backend` terminal; Modal credentials live in `backend/.env` |
+| Anything Python-environment-shaped | `.venv` may be broken. Rebuild: `/opt/homebrew/bin/python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/pip install pytest pytest-asyncio` |
 
-**Have 3a ready as the fallback demo.** It needs no sandbox, no network, no model
-call, and it makes the argument by itself.
+**Have §2 ready as the fallback.** No sandbox, no network beyond one embedding
+call, no risk, and it makes the whole argument by itself.
 
 ---
 
-## 6. What is actually new today
+## 8. What's actually in the system right now
 
 ```
 src/n0_pipeline/knowledge/
 ├── schema.py       Structure · Section · SkillPack · Template
-├── loader.py       read + validate the authored files
-├── seeder.py       SQLite + FTS5 index, plus the validator
-├── store.py        retrieval: category filter → FTS5 → variant boost
-├── compose.py      assembles the DESIGN DIRECTION block
+├── loader.py        read + validate the authored files
+├── seeder.py         SQLite + FTS5 index, validator, --embed cache builder
+├── store.py          retrieval: category filter → BM25 → semantic blend → variant boost
+├── compose.py        assembles the DESIGN DIRECTION block (now async — embeds the query)
+├── embeddings.py      template vector cache, cosine similarity
 └── data/
-    ├── structures/  6 sectors   crm · internal_admin_crud · landing_page
-    │                            portfolio · ecommerce_india · other
-    ├── skills/      3 parents   websites · web_apps · ecommerce
-    └── templates/   6 descriptors
+    ├── structures/    6 of 10 sectors: crm · internal_admin_crud · landing_page
+    │                  portfolio · ecommerce_india · other
+    ├── skills/        3 parents: websites · web_apps · ecommerce
+    │                  (websites.md's archetype pool rewritten today — real
+    │                   placement mechanics + explicit nav variation per entry)
+    └── templates/      6 descriptors
 
-scripts/rag_demo.py        the demo
-tests/test_knowledge.py    20 tests incl. the CRM gate
+boilerplate/apps/web/src/components/motion/   8 SSR-safe animation components,
+                                               used in every live build tested
+                                               (mirrored to motion-library/ for
+                                               the public repo)
+
+scripts/rag_demo.py         retrieval-only demo (§2)
+scripts/probes/             2 typography-variance probes (research, not demo)
+tests/test_knowledge.py     25 tests incl. the CRM regression gate
 ```
 
-Touched outside that: `config.py` (one flag) and `agents/codegen/service.py`
-(one fail-open branch that swaps the random direction for the retrieved one).
+**Config flags (check `config.py` for the live source of truth):**
+```python
+enable_knowledge_retrieval: bool = False    # outer gate — everything requires this
+enable_knowledge_embeddings: bool = True    # semantic sub-flag, only matters if the above is on
+```
 
-**Not built yet:** the 4 remaining sectors, the motion-primitive library, and the
-design-measurement harness. Both remaining specs are in `docs/superpowers/specs/`.
+**Not built yet:** typography capsules (fully designed, see
+`docs/superpowers/specs/2026-08-21-typography-capsules-addendum.md`), the
+design-measurement harness, 4 of 10 sectors, exclude-recently-used.
+
+**Not committed yet:** most of the current working tree — see
+`PROJECT_JOURNEY.md` §10 for exactly what.

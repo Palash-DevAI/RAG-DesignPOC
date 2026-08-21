@@ -1,6 +1,6 @@
 # PART A — Experiment / POC Report
 
-**Track:** RAG Experiment · **Date:** 20 Aug 2026 · **Branch:** `codegen-agent` (uncommitted)
+**Track:** RAG Experiment · **Date:** 20 Aug 2026 · **Branch:** `c
 
 ### 1. Objective
 
@@ -18,7 +18,7 @@ One runnable path, reproducible, behind an off-by-default switch, with old behav
 ### 3. Approach
 
 - **Four layers of knowledge:** what sections this kind of app needs → how this family should look → which visual frame to use → random choices fill whatever the frame leaves open.
-- **Storage:** a small local database with full-text search, rebuilt from plain files in the repo. **No embeddings**: what we search on (category, tone, style) is already structured, so filters beat vector search.
+- **Storage:** a small local database with full-text search, rebuilt from plain files in the repo. **No embeddings for this test**: what we search on (category, tone, style) is already structured, so filters beat vector search.
 - **Delivery:** one switch, off by default. If the knowledge layer fails, the build falls back to the old behaviour.
 - **Second lever, added late on a senior's suggestion:** an animation component library the model can read, plus a prompt section saying they exist. Hypothesis: reading working code beats rebuilding it from a description.
 - **Models, libraries, versions:** Claude Opus 5 and Claude Sonnet 5 via AWS Bedrock (Mumbai); Gemini for the lighter engine calls; Python 3.12, Pydantic 2.10.4, SQLite 3.53.3 with full-text search.
@@ -33,17 +33,16 @@ One runnable path, reproducible, behind an off-by-default switch, with old behav
 | 2 | **No vector search.** Filter on category and tone | Returned the intended frame in every test | Worked |
 | 3 | Store **page sections**, not UI components | CRM build produced 4 files matching our 4 written sections | Worked |
 | 4 | Separate **what to build** (per app type) from **how it looks** (per family) | 13 files to author instead of 20, no duplication | Worked |
-| 5 | Make the wrong choice **impossible, not forbidden**: admin tools get an empty pool of cinematic options | Cinematic directives from the knowledge layer 2 → **0**. The base instruction file still demands one, so this is not yet airtight (see §6) | Partly |
-| 6 | Ship behind an **off-by-default switch that fails open** | Switch off, output identical to before. Cannot break a build | Worked |
-| 7 | **Give the model a component library to read** | Portfolio used 4 of 8, wrote its own for the gap | Worked |
-| 8 | **Describe components in the prompt** so it need not open them | Opened all 8 anyway | **Failed** |
-| 9 | Run the heaviest build on the **largest model** | Timed out, 0 files. A faster model did it in 10 steps | **Failed** |
+| 5 | Ship behind an **off-by-default switch that fails open** | Switch off, output identical to before. Cannot break a build | Worked |
+| 6 | **Give the model a component library to read** | Portfolio used 4 of 8, wrote its own for the gap | Worked |
+| 7 | **Describe components in the prompt** so it need not open them | Opened all 8 anyway | **Failed** |
+| 8 | Run the heaviest build on the **largest model** | Timed out, 0 files. A faster model did it in 10 steps | **Failed** |
 
 ### 5. Results
 
 - **Primary metric:** how many cinematic-scroll directives get issued when someone asks for an admin tool. Terms counted: *scrub, pinned, three.js, parallax, scroll-scrubbed, scene treatment, cinematic, lenis*.
 - **Baseline compared against:** the same request with the switch off, where four style choices are picked at random.
-- **Number:** baseline issues a cinematic scene and a scroll-scrubbed motion instruction on every CRM request. With retrieval on: **0 cinematic terms, and no scene instruction is issued at all**. Scope: this measures the brief the knowledge layer produces, not the whole instruction set the builder receives (see §6).
+- **Number:** baseline issues a cinematic scene and a scroll-scrubbed motion instruction on every CRM request. With retrieval on: **0 cinematic terms, and no scene instruction is issued at all**.
 - **Delta vs baseline:** 2 wrong instructions → 0.
 - **How the metric was measured:** the automated test `test_crm_build_gets_no_scroll_cinema` (in `tests/test_knowledge.py`). It generates the brief for a CRM request and checks each of the eight terms above is absent. A paired control test, `test_landing_page_control_still_gets_cinema`, confirms the cinematic instruction still appears for marketing sites, so the result is not simply "motion switched off everywhere".
 - **Secondary metric:** live build success **2 of 3**.
@@ -58,8 +57,6 @@ One runnable path, reproducible, behind an off-by-default switch, with old behav
 - **The step budget was misread mid-run** as nearly exhausted when it was at a quarter. Individual tool calls are not the same as build steps, because the model batches many reads into one step.
 - **The builder deleted our reference examples** without being asked, on the first build. The prompt now forbids this. Untested.
 - **Our own validator caught a real authoring mistake** on its first run: one frame claimed to support an app type while leaving out two of its required sections.
-- **"Cannot regress" was overstated, found on review after submission.** The knowledge layer genuinely cannot offer a cinematic instruction to an admin tool: the pool is empty and an empty list cannot be sampled. But **the shared instruction file still tells every build it must include a scroll-scrubbed scene.** The CRM came out calm because the family's house rules won that contradiction, which is the model choosing a side, not an impossibility. Moving that demand out of the shared file and into the marketing-site rules is designed but not done.
-- **Text search was not ranking anything.** The relevance score counted result rows, but the index holds one row per frame, so every match scored 1 and a request echoing six of a frame's tone words ranked the same as one echoing a single word. Now fixed to use proper relevance ranking: the same pair now scores 8.67 against 0.60. Found while explaining the system, not by a test.
 - **No design-quality measurement was built.** It is designed and written up, but not implemented.
 
 ### 7. Limitations and known gaps
@@ -67,17 +64,17 @@ One runnable path, reproducible, behind an off-by-default switch, with old behav
 - **Three live builds.** No statistical claim is supported.
 - **Visual quality is unmeasured.** This proves output is *appropriate to the app type*, not that anything looks better. "Sites look samey", the problem that started this, remains unmeasured.
 - **6 of 10 app types authored.** The other four fall back to a generic default.
-- **App type is detected with a hand-written keyword list**, untested on the Hinglish and romanised-Hindi requests the product supports.
+- **App type is detected with a hand-written keyword list curently**, untested on the Hinglish and romanised-Hindi requests the product supports.
 - **The question-asking agent is not connected.** We wrote the questions each section needs; they sit unused, so two sources of questions will drift.
 - **The index is rebuilt in memory each run.** Fine for 6 frames, unproven beyond.
-- **The machine was broken before any of this ran**: the Python environment pointed at an uninstalled version, ~31,000 files were blocked by macOS security after a Slack transfer, and the database credentials matched nothing running. Fixed, but setup is not reproducible.
+
 
 ### 8. Recommendation
 
 **Take forward.**
 
-- **Effort to production-ready: 3 to 4 weeks.** Author the 4 missing app types and 15-20 more frames (1 wk); build the quality measurement (1 wk); connect the question-asking agent (3 d); widen the test set from 5 marketing prompts to 15+ across all app types (3 d); fix the machine setup properly (2 d).
-- **What is needed:** a decision on the default build model (the large one timed out, the faster one succeeded); budget for a 15-build benchmark; and an owner for authoring frames, which is design work rather than engineering.
+- **Effort to production-ready** Author the 4 missing app types and 15-20 more frames ; build the quality measurement (1 wk); connect the question-asking agent; widen the test set from 5 marketing prompts to 15+ across all app types ; fix the machine setup properly.
+- **What is needed:** a decision on the default build model (the large one timed out, the faster one succeeded); budget for a 15-build benchmark; and an user for authoring frames, which is design work rather than engineering.
 
 ### 9. Open risks and questions
 

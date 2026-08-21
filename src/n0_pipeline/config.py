@@ -241,6 +241,16 @@ class Settings(BaseSettings):
         "files are missing or malformed, the build falls back to the random pools.",
     )
 
+    enable_knowledge_embeddings: bool = Field(
+        default=True,
+        description="Blend semantic similarity into template matching, on top of BM25. "
+        "Costs ONE embedding call per build and only applies when "
+        "enable_knowledge_retrieval is also on, so the outer flag still gates everything. "
+        "Fail-open: if the call errors or the on-disk vector cache is missing/stale, "
+        "matching silently falls back to BM25 alone. Warm the cache with "
+        "`python -m n0_pipeline.knowledge.seeder --embed`.",
+    )
+
     # ── Token budgeting ─────────────────────────────────────────────────────────
     max_context_tokens: int = Field(default=128_000, gt=0)
     response_reserve_tokens: int = Field(default=4_096, ge=0)

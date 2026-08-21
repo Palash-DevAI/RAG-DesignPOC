@@ -18,6 +18,7 @@ admin tool, the retrieved path has no scene axis at all.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 
 from n0_pipeline.knowledge.compose import compose_direction
@@ -68,7 +69,7 @@ def run(prompt: str, signals: dict, compare: bool) -> int:
           f"{DIM}  ← 0 means this family can never be given scroll cinema{RST}"
           if pool == 0 else f"  scene pool      {colour}{pool}{RST}")
 
-    composed = compose_direction(prompt, signals, sector=sector)
+    composed = asyncio.run(compose_direction(prompt, signals, sector=sector))
     if composed is None:
         print(f"{RED}  compose returned None — build would fall back to random.{RST}")
         return 1

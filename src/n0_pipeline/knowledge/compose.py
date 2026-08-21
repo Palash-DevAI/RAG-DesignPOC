@@ -11,11 +11,15 @@ does not exist for that family rather than being sampled and then contradicted.
 
 from __future__ import annotations
 
+import logging
 import random
 from typing import Any
 
+from n0_pipeline.config import get_settings
 from n0_pipeline.knowledge.schema import SkillPack, Structure, Template
 from n0_pipeline.knowledge.store import knowledge_store
+
+logger = logging.getLogger("prompt_engine.knowledge")
 
 # Accent directions stay GLOBAL: a brand hue is agnostic to site type, so a CRM
 # and a storefront draw from the same pool (see Q11 in the architecture doc).
@@ -107,7 +111,26 @@ def _direction_block(skill: SkillPack | None, template: Template | None) -> str:
     return "\n".join(lines)
 
 
-def compose_direction(
+async def _embed_query(text: str) -> list[float] | None:
+    """Embed the request for semantic template matching. Fail-open: on any error this
+    returns None and matching falls back to BM25 alone."""
+    if not get_settings().enable_knowledge_embeddings:
+        return None
+    # Nothing to compare against: skip the call rather than pay for a vector we would
+    # then discard. This is also what keeps the test suite network-free when the
+    # on-disk cache is absent.
+    if not knowledge_store._vectors:
+        return None
+    try:
+        from n0_pipeline.gateway.model_gateway import embed_text
+
+        return await embed_text(text)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("query embedding failed (BM25 only): %s", exc)
+        return None
+
+
+async def compose_direction(
     brief: str,
     design_signals: dict[str, Any] | None = None,
     sector: str | None = None,
@@ -126,10 +149,17 @@ def compose_direction(
     if structure is None:
         return None
 
-    parent = structure.parent
+    # NOT structure.parent: for an unauthored sector, structure() falls back to the
+    # other.json object, whose OWN .parent field is "other" — reading it here would
+    # silently re-introduce the parent-loss bug parent_of() exists to avoid (it falls
+    # back to category_of(resolved), the taxonomy's real parent, not other.json's).
+    parent = store.parent_of(resolved)
     skill = store.skill(parent)
-    variant = (design_signals or {}).get("variant")
-    template = store.match_template(resolved, brief, variant)
+    signals = design_signals or {}
+    variant = signals.get("variant")
+    tone_words = signals.get("tone_words") or []
+    query_vec = await _embed_query(" ".join(tone_words) + " " + brief)
+    template = store.match_template(resolved, brief, variant, tone_words, query_vec)
 
     parts = [_direction_block(skill, template), "", _sections_block(structure, template)]
     if skill and skill.body:
@@ -142,6 +172,7 @@ def compose_direction(
         "skill": parent if skill else None,
         "template": template.id if template else None,
         "variant": variant,
+        "semantic": query_vec is not None,
         "scene_pool_size": len(skill.scene_treatments) if skill else 0,
         "sections": [s.id for s in _order_sections(structure, template)],
     }

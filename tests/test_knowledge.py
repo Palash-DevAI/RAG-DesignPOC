@@ -5,6 +5,7 @@ All network-free and fast — these run in the normal suite.
 
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 
 import pytest
@@ -18,6 +19,29 @@ from n0_pipeline.knowledge.store import knowledge_store
 # Words that mean "scroll cinema". None of these may reach a web_apps build.
 _CINEMA = ("scrub", "pinned", "three.js", "parallax", "scroll-scrubbed",
            "scene treatment", "cinematic", "lenis")
+
+async def _no_embedding(_text: str) -> None:
+    return None
+
+
+@pytest.fixture(autouse=True)
+def _keep_suite_offline(monkeypatch):
+    """Stop compose_direction embedding the query.
+
+    Once the on-disk vector cache exists, compose_direction makes a real embedding call
+    per invocation — 12 network round-trips and ~13s across this file. The semantic path
+    is covered directly by the _semantic_scores tests using synthetic vectors, so the
+    composition tests do not need it and must not pay for it.
+    """
+    monkeypatch.setattr(
+        "n0_pipeline.knowledge.compose._embed_query", _no_embedding
+    )
+
+
+def compose(*args, **kwargs):
+    """Sync wrapper: compose_direction is async because it may embed the query."""
+    return asyncio.run(compose_direction(*args, **kwargs))
+
 
 CRM_PROMPT = "a CRM for a solar installer to track leads and deals"
 LANDING_PROMPT = "a landing page for a new espresso machine, bold and dramatic"
@@ -96,7 +120,7 @@ def test_explicit_signal_beats_keywords():
 def test_crm_build_gets_no_scroll_cinema():
     """THE bug this layer exists to fix: a CRM must never be told to build
     scroll cinema. See docs/superpowers/specs/…rag-structure-skills-design.md §1.1."""
-    composed = compose_direction(CRM_PROMPT)
+    composed = compose(CRM_PROMPT)
     assert composed is not None
     text, trace = composed
     assert trace["parent"] == "web_apps"
@@ -110,7 +134,7 @@ def test_crm_build_gets_no_scroll_cinema():
 
 def test_landing_page_control_still_gets_cinema():
     """The control: the mandate must survive where it belongs."""
-    composed = compose_direction(LANDING_PROMPT)
+    composed = compose(LANDING_PROMPT)
     assert composed is not None
     text, trace = composed
     assert trace["parent"] == "websites"
@@ -119,7 +143,7 @@ def test_landing_page_control_still_gets_cinema():
 
 
 def test_web_apps_house_rules_forbid_cinema_explicitly():
-    text, _ = compose_direction(CRM_PROMPT)
+    text, _ = compose(CRM_PROMPT)
     assert "NO scroll cinema" in text
 
 
@@ -128,7 +152,7 @@ def test_required_sections_always_present():
     """A template may reorder and drop optional sections, never a required one."""
     structures = load_structures()
     for sector, st in structures.items():
-        composed = compose_direction("x", sector=sector)
+        composed = compose("x", sector=sector)
         assert composed is not None, sector
         text, trace = composed
         for sid in st.required_ids():
@@ -136,7 +160,7 @@ def test_required_sections_always_present():
 
 
 def test_unknown_sector_falls_back_to_other():
-    composed = compose_direction("x", sector="does_not_exist")
+    composed = compose("x", sector="does_not_exist")
     assert composed is not None
     assert composed[1]["structure"] == "other"
 
@@ -156,13 +180,64 @@ def test_fts_ranks_by_relevance_not_just_presence():
     )
 
 
+# ── semantic matching (network-free: synthetic vectors, no embedding calls) ──
+def test_cosine_is_clamped_and_degenerate_safe():
+    from n0_pipeline.knowledge.embeddings import cosine
+
+    assert cosine([1.0, 0.0], [1.0, 0.0]) == pytest.approx(1.0)
+    assert cosine([1.0, 0.0], [0.0, 1.0]) == pytest.approx(0.0)
+    # Opposed vectors clamp to 0 rather than going negative: a bad semantic match must
+    # never subtract from a genuine keyword hit.
+    assert cosine([1.0, 0.0], [-1.0, 0.0]) == pytest.approx(0.0)
+    for bad in ([], [0.0, 0.0]):
+        assert cosine(bad, [1.0, 0.0]) == 0.0
+    assert cosine([1.0, 0.0], [1.0, 0.0, 0.0]) == 0.0, "length mismatch must not raise"
+
+
+def test_semantic_scores_are_normalised_across_candidates(monkeypatch):
+    """Raw cosine sits in a narrow band, so scores are min-max spread over the
+    candidate set. Nearest must land on 1.0, furthest on 0.0."""
+    knowledge_store.load()
+    cands = [t for t in knowledge_store._templates.values() if t.matches_category("portfolio")]
+    assert len(cands) >= 2
+    fake = {cands[0].id: [1.0, 0.0], cands[1].id: [0.0, 1.0]}
+    monkeypatch.setattr(knowledge_store, "_vectors", fake)
+
+    scores = knowledge_store._semantic_scores([1.0, 0.0], cands)
+    assert scores[cands[0].id] == pytest.approx(1.0)
+    assert scores[cands[1].id] == pytest.approx(0.0)
+
+
+def test_semantic_scores_empty_without_a_query_vector():
+    knowledge_store.load()
+    cands = list(knowledge_store._templates.values())
+    assert knowledge_store._semantic_scores(None, cands) == {}
+
+
+def test_stale_cached_vectors_are_dropped():
+    """A template whose tone words changed since the cache was written must not be
+    matched against its old vector."""
+    from n0_pipeline.knowledge import embeddings as emb
+
+    t = Template(id="t1", name="T", tone_keywords=["warm"], vibe="cosy")
+    fresh = {"t1": {"hash": emb._hash(emb.embedding_text(t)), "vector": [0.1, 0.2]}}
+    stale = {"t1": {"hash": "0" * 16, "vector": [0.1, 0.2]}}
+
+    import unittest.mock as m
+
+    with m.patch.object(emb, "load_cache", return_value=fresh):
+        assert "t1" in emb.vectors_for([t])
+    with m.patch.object(emb, "load_cache", return_value=stale):
+        assert emb.vectors_for([t]) == {}
+
+
 def test_variant_boost_selects_matching_template():
-    _, trace = compose_direction(
+    _, trace = compose(
         "a portfolio for a photographer", {"variant": "minimal"}, sector="portfolio"
     )
     assert trace["template"] == "editorial-portfolio"
 
 
 def test_trace_reports_what_was_retrieved():
-    _, trace = compose_direction(CRM_PROMPT)
+    _, trace = compose(CRM_PROMPT)
     assert set(trace) >= {"sector", "parent", "structure", "skill", "template", "sections"}
