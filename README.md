@@ -20,6 +20,45 @@ User ──▶ [ Prompt Engine ] ──▶ Router ──▶ Live Preview ──�
 | 4 | AST Context Enrichment | `services/enrichment.py` | Tree-sitter symbol map (bodies elided `⋮`) + versioned system prompts |
 | 5 | Validation & Trimming | `services/trimmer.py` | `tiktoken` budget + pair-safe sliding-window trim |
 
+## Knowledge layer (retrieval-augmented design direction)
+
+An opt-in layer that replaces random-pool sampling with retrieval when composing
+a build's design direction. Off by default — with the flag off, the codegen path
+is byte-identical to before.
+
+| Flag | Default | What it does |
+|------|---------|--------------|
+| `ENABLE_KNOWLEDGE_RETRIEVAL` | `False` | Outer gate. Retrieves a sector **structure** (page anatomy, required sections, min/max content), the structure's parent **skill pack** (house rules for motion/layout/archetypes, e.g. no scroll cinema on admin tools), and the best-matching **template** (pinned archetype/palette/motion), and composes them into the DESIGN DIRECTION block instead of sampling the random pools. Fail-open: missing or malformed knowledge files fall back to the random pools. |
+| `ENABLE_KNOWLEDGE_EMBEDDINGS` | `True` | Sub-flag, only matters when the outer flag is on. Blends semantic similarity (cosine, on a pre-computed template vector cache) into template matching on top of BM25 keyword search — catches queries with zero keyword overlap. Costs one embedding call per build. Fail-open: if the call errors or the cache is missing/stale, matching silently falls back to BM25 alone. |
+
+```
+data/structures/*.json   6 sector definitions (crm, ecommerce_india, internal_admin_crud,
+                          landing_page, portfolio, other) — pages, sections, content bounds
+data/skills/*.md         3 parent skill packs (web_apps, websites, ecommerce) — archetype/
+                          motion/scene pools and aesthetic house rules per structure family
+data/templates/          6 pre-authored visual templates, matched by category + BM25 +
+templates.json           optional semantic similarity, with an optional pinned archetype/
+                          palette/motion/scene per template
+```
+
+Relevant modules: `knowledge/loader.py` (read + validate authored files), `knowledge/seeder.py`
+(SQLite + FTS5 index, `--embed` to build the template vector cache), `knowledge/store.py`
+(retrieval: category filter → BM25 → semantic blend → variant boost), `knowledge/compose.py`
+(assembles the DESIGN DIRECTION block), `knowledge/embeddings.py` (template vector cache,
+cosine similarity).
+
+```bash
+# Warm/rebuild the on-disk template embedding cache (after editing template tone/vibe text)
+python -m n0_pipeline.knowledge.seeder --embed
+
+# Validate authored knowledge data
+python -m n0_pipeline.knowledge.seeder
+
+# Retrieval-only demo — no sandbox, prints the composed direction (add --compare to see it
+# against a random-pool bake for the same query)
+python -m scripts.rag_demo --compare "a CRM for a solar installer to track leads and deals"
+```
+
 ## Graceful degradation
 
 The engine boots and runs end-to-end with **only an OpenAI key + Postgres**.
